@@ -64,11 +64,22 @@ It is a solid fix. It has worked on several of my own machines, and many other p
 
 - Oliver de Font, on more than one STE with the -38 DMA chip (user reports on the [DMA fix page](https://www.exxosforum.co.uk/atari/last/DMAfix/index.htm))
 - [Dlfrsilver](https://www.exxosforum.co.uk/forum/viewtopic.php?p=140333#p140333), where changing the DMA chip did not help but the HC CPU did
+- [dad664npc](https://www.exxosforum.co.uk/forum/viewtopic.php?p=103966#p103966), whose STE had the hard drive write problems and was fine with the HC CPU fitted
 - [rubber_jonnie](https://www.exxosforum.co.uk/forum/viewtopic.php?p=23549#p23549), who says that change on its own is enough to resolve DMA issues on the STE
 
 The table above puts numbers on it: the same machine went from 81 bad writes to none, just from swapping the CPU, with the chips as hot as I dared.
 
-The odd machine has other faults as well and needs more than the CPU, which is what the guide is for. Christian Zietz also has an STE which still fails with an HC CPU fitted. Why it did not fix that one, I don't know. So run the loop again after fitting one, with the machine warm.
+I have never said it will fix every machine. There are many ways the DMA can fail, and no single fix covers them all, which is exactly why the survival guide was written. For example, these people on my forum had no luck with the HC CPU on its own, and it turned out to be something else:
+
+- [The power supply](https://www.exxosforum.co.uk/forum/viewtopic.php?p=124174#p124174), cured by recapping it properly
+- [The drive's cable](https://www.exxosforum.co.uk/forum/viewtopic.php?p=140797#p140797)
+- [The drive's own firmware](https://www.exxosforum.co.uk/forum/viewtopic.php?p=57519#p57519)
+
+It also matters where the CPU came from, as faulty and fake ones are about.
+
+Christian Zietz writes that his STE still failed with an HC CPU. I have not seen that machine, so I can't say why.
+
+So if the loop still finds bad writes with an HC CPU fitted, go through the rest of the guide.
 
 ### In an emulator
 

@@ -61,10 +61,12 @@ How it was tested:
 
  The HC CPU is the classic fix, which I first found in 2017. It has
  worked on several of my own machines and many other people have
- confirmed it on theirs. The odd machine has other faults as well, and
- Christian Zietz has one which still fails with an HC CPU. Why, I don't
- know. So run the loop again after fitting one. My STE DMA Survival
- Guide has that and the other fixes:
+ confirmed it on theirs. I have never said it will fix every machine.
+ There are many ways the DMA can fail: the power supply, the drive's
+ cable and the drive's own firmware have all turned out to be the cause
+ for people on my forum. That is why I wrote the STE DMA Survival
+ Guide. If the loop still finds bad writes with an HC CPU fitted, go
+ through the rest of it:
  www.exxosforum.co.uk/atari/last/DMASG/index.htm
 
  Also 27 runs in an emulator, with the fault added and without it, all
