@@ -1,23 +1,26 @@
-STEDMA 1.2 (22 Dec 2026) - STE bad DMA tester
+STEDMA 1.3 (27 Dec 2026) - STE bad DMA tester
 by exxos - www.exxosforum.co.uk
 
-Tests a hard drive on the ACSI port for the classic STE "bad DMA"
-fault, the one which wrecks a partition when you make a few folders.
+Tests an STE for the classic "bad DMA" fault, the one which wrecks a
+hard drive partition when you make a few folders.
 
 USE AT YOUR OWN RISK. It works for me, but it may not work for
 others. There is no warranty of any kind, and no promises it won't go
 rogue and start a family.
 
-IT WRITES TO YOUR HARD DRIVE. If your machine has the fault, the test
+F AND L WRITE TO YOUR HARD DRIVE. If your machine has the fault, they
 can wreck the partition you pick. Use a spare one with nothing on it
-that you want, and back up your other partitions first.
+that you want, and back up your other partitions first. C writes to no
+hard drive at all.
 
 To use it:
- 1. Start the ST with your hard disk driver loaded, in plain TOS
-    (not MiNT or MagiC).
+ 1. Start the ST in plain TOS (not MiNT or MagiC), with your hard disk
+    driver loaded for F and L.
  2. Run STEDMA.PRG from floppy, so the log is saved there.
- 3. Pick the drive letter, press Y, then F or L.
+ 3. Pick C, F or L. For F and L, pick the drive letter and press Y.
 
+C = chip check, new in 1.3. Watches the DMA address counter, which
+    must not move by itself. Nothing goes to the drive. SPACE stops it.
 F = full test. Writes to the drive in four different ways, 250 times
     each, then makes and checks folders and files, 5 times over.
 L = loop. The same writes plus your own hard disk driver, taking
@@ -28,22 +31,47 @@ L = loop. The same writes plus your own hard disk driver, taking
 The letters in loop mode:
  P = 16-bit writes with a pause     W = 16-bit writes
  L = 32-bit writes                  A = 32-bit writes, all registers
- D = your own hard disk driver
+ D = your own hard disk driver      C = false steps in the chip check
 
 What the result means:
  PASS       no data was lost this time. The fault can come and go with
             temperature, so test it warm as well as cold.
- CLASSIC    32-bit writes lost data and 16-bit writes with a pause did
-            not. That is the classic STE fault.
+ CLASSIC    32-bit writes lost data (or in C, moved the counter) and
+            16-bit ones did not. That is the classic STE fault.
  EVERY MODE all the ways of writing failed. Something else is wrong as
             well: check the drive, cable and power supply.
+ NO FAULT   (C only) nothing seen this time. That is not a pass. Try it
+            warm, and F or L is the real proof.
+ CAN'T TELL (C only) the counter can't be read on this machine, as in
+            some emulators.
+
+How it was tested:
+ My own STE with the C025913-38 DMA chip, loop test, chips heated by
+ hand, same drive and program each time:
+
+   Original Motorola 68000   81 of 3300 writes bad
+   HC 68000                   0 of 2000 writes bad
+   My STE536 accelerator      0 of 5250 writes bad
+
+ With the original CPU: 16-bit writes 0 of 1320 bad, 32-bit writes 59
+ of 1320, my hard disk driver 22 of 660. Cold, it passed.
+
+ So the HC CPU, the classic fix which I first found in 2017, does cure
+ it on this machine. It may not cure every one, so run the loop again
+ after fitting one. See my STE DMA Survival Guide for that and the
+ other fixes:
+ www.exxosforum.co.uk/atari/last/DMASG/index.htm
+
+ Also 27 runs in an emulator, with the fault added and without it, all
+ with the right answer. The C test is new and has only been run in the
+ emulator so far.
 
 If a partition gets wrecked, my PARTCLR program can empty it again.
 Results are added to STEDMA.LOG.
 
-ACSI drives only. IDE and SCSI drives get just the folder test. It
-will not run on a Falcon. It has been used on one real STE and in an
-emulator, not on an ST, Mega STE or TT.
+F and L need an ACSI drive. IDE and SCSI drives get just the folder
+test. It will not run on a Falcon. It has been used on one real STE and
+in an emulator, not on an ST, Mega STE or TT.
 
 Thanks to Christian Zietz, who worked out what causes the fault.
 
@@ -54,8 +82,9 @@ LICENSE and ADDITIONAL-TERMS.txt.
 
 Files:
  STEDMA.PRG   the program
- STEDMA.PNG   example screen, from an emulator set up to have the
-              fault on every 32-bit write
+ STEDMA.PNG   example screen of the loop, from an emulator set up to
+              have the fault
+ CHIPCHK.PNG  the same for the chip check
  SOURCE       stedma.c, crt0.S and build.sh (gcc-m68k-linux-gnu)
  LICENSE      the GNU GPL version 3
  ADDITIONAL-TERMS.txt   the credit terms

@@ -83,7 +83,7 @@ dcache_clr:
 8:	.short	0xf4f8
 	rts
 	.bss
-	.even
+	.balign	4
 	.space	8192
 stack_top:
 	.space	12292

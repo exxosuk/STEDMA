@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Free software under the GNU GPL, version 3 or later, with added terms: credit must be kept and changed versions marked.
  * See LICENSE and ADDITIONAL-TERMS.txt. There is NO WARRANTY of any kind. */
-/* stedma.c - STEDMA.PRG 1.2 (22 Dec 2026): looks for the classic STE "bad DMA" fault on an ACSI hard drive.
+/* stedma.c - STEDMA.PRG 1.3 (27 Dec 2026): looks for the classic STE "bad DMA" fault on an ACSI hard drive.
  * What it does, on the drive letter you choose:
  *   1. Makes one 16KB file, X:\STEDMA.TST, through the installed hard disk driver, then reads it straight off the disk.
  *   2. Overwrites that file's own sectors with its own ACSI writes, sending the command bytes four ways: 16-bit with a
@@ -12,13 +12,18 @@
  *   Loop mode (1.1, L at the prompt): after step 1, the three ways and the installed driver (Rwabs, one record of the file) take
  *   turns, 10 writes each, until SPACE is pressed, so
  *   a chip can be heated or cooled while watching. No folder test. Writes only STEDMA.TST's own sectors.
+ * 1.3: chip check (C). Watches the DMA address counter ($FF8609/0B/0D) instead of a disk. The counter must stand still while the DMA chip's
+ *   sector count register is written; on a machine with the fault it steps on by itself. Only that register is used, so no command and no data
+ *   goes to any drive, and always in the memory to drive direction, so no memory is changed. The same check also takes turns in the loop and
+ *   runs in the full test, to compare it with real writes. The disk write code is unchanged since 1.1.
  * 1.2, for release: refuses a Falcon (no ACSI, other hardware at these addresses) and MiNT / MagiC, warns on the boot drive. The DMA code is as 1.1.
  *   Use at your own risk.
  * Safety: a sector is only written if it was read first and holds this run's signature, so only STEDMA.TST is written
  *   directly. Step 3 uses the normal file system: on a faulty machine that can damage the partition. Use a spare one.
  * Triggered by: run by hand. Reads: partition tables, the chosen drive. Writes: STEDMA.TST and STEDMA.DIR on the chosen
- *   drive (deleted at the end unless something failed), STEDMA.LOG in the folder it was started from.
- * Hardware used: $FFFF8604/06/09/0B/0D (DMA), $FFFFFA01 (MFP GPIP), flock $43E, hz_200 $4BA. Nothing stays resident.
+ *   drive (deleted at the end unless something failed), STEDMA.LOG in the folder it was started from
+ *   (C: only when that is a floppy).
+ * Hardware used: $FFFF8604/06/09/0B/0D (DMA, the last three also read back), $FFFFFA01 (MFP GPIP), flock $43E, hz_200 $4BA. Nothing stays resident.
  * Built by build.sh with crt0.S. ST-RAM buffers only. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned long u32;
 extern long tcall(long trap, const short *args, long n);
@@ -108,6 +113,27 @@ static int rw1(int dev, u32 s, int n, void *b, int wr, int mode) { u8 c[11];
 static int rw(int dev, u32 s, int n, void *b, int wr, int mode) { int i, st = -1; static const u8 rs[6] = { 3, 0, 0, 0, 16, 0 };
     for (i = 0; i < 3; i++) { st = rw1(dev, s, n, b, wr, mode); if (st <= 0) return st; acsi(dev, rs, 6, rb + NS * 512, 1, 0, M_PAUSE); } return st; }
 
+/* ---------------- chip check, supervisor mode: does the DMA address counter move by itself? ----------------
+ * One series: counter set, sector count n (0, or 1: then the chip first fills up with 32 bytes from memory, which shows that the counter can be
+ * read here), 100 writes to the sector count register, counter read again. sl = false steps (2 bytes each), sn = writes. Interrupts are off for one series. */
+enum { K_L0, K_L1, K_W0, K_W1 };   /* 32-bit or 16-bit writes, sector count 0 or 1 */
+static u32 sl[2], sn[2], fills, fillbad; static long fillwas;
+static u32 dmacnt(void) { u32 h = *(volatile u8 *)0xffff8609, m = *(volatile u8 *)0xffff860b, l = *(volatile u8 *)0xffff860d; return (h << 16) | (m << 8) | l; }
+static void __attribute__((noinline, noipa)) series(int kind) {
+    u32 a = (u32)buf, b, d, v; u16 n = kind & 1, sr; int i;
+    v = ((u32)n << 16) | 0x190;
+    FLOCK = 0xffff; __asm__ volatile("move.w %%sr,%0\n\tor.w #0x700,%%sr" : "=d"(sr) : : "cc", "memory");
+    DMAC = 0x90; us10(); DMAC = 0x190; us10();
+    *(volatile u8 *)0xffff860d = (u8)a; *(volatile u8 *)0xffff860b = (u8)(a >> 8); *(volatile u8 *)0xffff8609 = (u8)(a >> 16);
+    a = dmacnt(); DMAD = n; us10(); b = dmacnt();
+    if (kind & 2) for (i = 0; i < 100; i++) { DMAD = n; __asm__ volatile("nop"); DMAC = 0x190; (void)GPIP; (void)GPIP; }
+    else for (i = 0; i < 100; i++) { DMAL = v; (void)GPIP; (void)GPIP; }
+    us10(); d = (dmacnt() - b) & 0xffffff;
+    DMAD = 0; us10(); DMAC = 0x90; us10(); DMAC = 0x80; __asm__ volatile("move.w %0,%%sr" : : "d"(sr) : "cc", "memory"); FLOCK = 0;
+    if (n) { fills++; if (((b - a) & 0xffffff) != 32) { fillbad++; fillwas = (b - a) & 0xffffff; } }
+    sl[kind >> 1] += d >> 1; sn[kind >> 1] += 100;
+}
+
 /* ---------------- test data: a 32 byte signature, then words that each occur once in the 16 sectors ---------------- */
 static void mk(u8 *b, int i, u16 x) { u16 *w = (u16 *)b; int k; w[0] = 0x5354; w[1] = 0x4544; w[2] = 0x4d41; w[3] = 0x2131; w[4] = (u16)(runid >> 16); w[5] = (u16)runid; w[6] = i; w[7] = ~i;
     for (k = 8; k < 256; k++) w[k] = (u16)(((i << 8) + k) ^ x); }
@@ -165,7 +191,22 @@ static int a_q; static u16 a_x;   /* driver writes: a_q sectors (one logical rec
 static void j_drvprep(void) { int i; r_k = 1; for (i = 0; i < a_q; i++) if (rw(adev, asec + i, 1, rb, 0, M_PAUSE) || !sig(rb, i)) { r_k = 0; if (i) { mk(rb, i, 0); rw(adev, asec + i, 1, rb, 1, M_PAUSE); r_k = !rw(adev, asec + i, 1, rb, 0, M_PAUSE) && sig(rb, i); } if (!r_k) return; }
     for (i = 0; i < a_q; i++) mk(buf + i * 512, i, a_x); }
 static void j_drvcheck(void) { r_bad = 0; if (rw(adev, asec, a_q, rb, 0, M_PAUSE)) { r_err++; return; } if (cmp(a_q, buf, rb)) { int a = lost, b = lostat; rw(adev, asec, a_q, rb, 0, M_PAUSE); if (!cmp(a_q, buf, rb)) { rdbad++; return; } lost = a; lostat = b; r_bad = 1; } }
+static int a_ser; static void j_check(void) { int i, k; while ((long)(HZ - nextio) < 0) ; for (i = 0; i < a_ser; i++) for (k = K_L0; k <= K_W1; k++) series(k); }
 static void j_restore(void) { int i; for (i = 0; i < nsec; i++) mk(buf + i * 512, i, 0); rw(adev, asec, nsec, buf, 1, M_PAUSE); }
+
+/* ---------------- C: chip check on its own, until SPACE ---------------- */
+static void steps(int w) { pr(w ? "16-bit: " : "32-bit: "); num(sl[w]); pr(" of "); num(sn[w]); }
+static void fillmsg(void) { pr("Counter moved "); num(fillwas); pr(" bytes, not 32, in" NL "  "); num(fillbad); pr(" of "); num(fills); pr(" fills." NL); }
+static void chipcheck(void) { short kq = 0x0b; u32 pass = 0, was; int on = 0, said = 0;
+    pr("C" NL NL "Heat or cool the chip now, SPACE stops." NL "Steps the DMA counter took by itself," NL "20000 writes of each kind a pass:" NL NL); while (tcall(1, &kq, 1)) key();
+    for (;;) { if (tcall(1, &kq, 1) && key() == ' ') break; pass++; was = sl[0]; a_ser = 100; supcall(j_check);
+        if ((sl[0] != was) != on && said < 12) { on = !on; said++; pr("\rPass "); num(pass); pr(on ? ": false steps begin              " : ": no false steps                 "); pr(NL); }
+        { int save = logn; pr("\r"); num(pass); pr(": 32-bit "); num(sl[0]); pr("  16-bit "); num(sl[1]); pr("  "); logn = save; } }
+    pr(NL NL "After "); num(pass); pr(" passes, false steps:" NL); steps(0); pr(NL); steps(1); pr(NL NL "RESULT: ");
+    if (fillbad) { pr("CAN'T TELL ON THIS MACHINE." NL); fillmsg(); pr("Emulators may not show the counter." NL); }
+    else if (sl[0] && !sl[1]) pr("CLASSIC BAD DMA FAULT." NL "32-bit writes made the DMA address" NL "counter step by itself, 16-bit writes" NL "did not. A driver using 32-bit writes" NL "can lose data." NL);
+    else if (sl[0] || sl[1]) pr("THE COUNTER STEPS BY ITSELF," NL "with 16-bit writes as well. Not the" NL "classic fault alone." NL);
+    else pr("NO FAULT SEEN THIS TIME." NL "It can come and go with heat, so check" NL "it warm. F or L is the real proof." NL); }
 
 /* ---------------- folder and file test, through the driver ---------------- */
 static char path[40]; static char drv;
@@ -198,17 +239,21 @@ static long folders(int round) { long bad = 0, h; int i, cnt; long k; u8 dta[44]
     return bad; }
 
 void cmain(void) {
-    long h, err, bad, lbad = 0, wbad = 0, pbad = 0, dbad = 0, drvbad = -1, hwerr = 0; int i, k, m, dn; short s[8]; short *bpb; u32 rec, off; u16 cl = 0; u8 *dir; int shift = 0, loop; long lpdrv = 0;
+    long h, err, bad, lbad = 0, wbad = 0, pbad = 0, dbad = 0, drvbad = -1, hwerr = 0; int i, k, m, dn; short s[8]; short *bpb; u32 rec, off; u16 cl = 0; u8 *dir; int shift = 0, loop; short kq = 0x0b; long lpdrv = 0;
     static const char *mn[5] = { "16-bit + pause", "16-bit        ", "32-bit        ", "32-bit all    ", "your driver   " };
     supcall(j_init);
-    cconws("\033E\033v"); lg(NL "----------------------------------------" NL); pr("STEDMA 1.2 - STE hard drive DMA test" NL NL "CPU 680"); hex(((cpu / 10) << 4) | (cpu % 10), 2); pr("  machine "); hex(mch, 8); pr("  TOS "); hex(tosv, 4); pr(NL);
+    cconws("\033E\033v"); lg(NL "----------------------------------------" NL); pr("STEDMA 1.3 - STE hard drive DMA test" NL NL "CPU 680"); hex(((cpu / 10) << 4) | (cpu % 10), 2); pr("  machine "); hex(mch, 8); pr("  TOS "); hex(tosv, 4); pr(NL);
     if ((mch >> 16) == 3) { pr(NL "This is a Falcon: it has no ACSI port." NL "Nothing written. Press a key." NL); anykey(); return; }
-    if (multi) { pr(NL "MiNT or MagiC is running. Start this from" NL "plain TOS. Nothing written. Press a key." NL); anykey(); return; }
+    if (multi) { pr(NL "MiNT or MagiC is running. Start this" NL "from plain TOS. Nothing written." NL "Press a key." NL); anykey(); return; }
     buf = (u8 *)((Malloc(70000L) + 15) & ~15L); if ((long)buf < 1000 || (u32)buf + 70000UL > 0xe00000UL) { pr("Not enough ST-RAM" NL); key(); return; }
     rb = buf + NS * 512 * 2 + 1024; dir = rb + NS * 512 * 2 + 1024;
-    pr(NL "This writes to a hard drive. On a machine" NL "with the fault it can wreck the partition." NL "USE A SPARE ONE." NL NL "Drive letter to test (C-P), Esc quits: ");
+    pr(NL "C = check the DMA chip, writes nothing" NL "F = full test, WRITES to a hard drive" NL "L = loop for heating, WRITES as well" NL "C, F or L, Esc quits: ");
+    do { k = key(); if (k == 27) return; k &= 0xdf; } while (k != 'C' && k != 'F' && k != 'L'); loop = k == 'L';
+    if (k == 'C') { short gd = 0x19; chipcheck(); if (tcall(1, &gd, 1) < 2) { flushlog(); pr(NL "Saved in STEDMA.LOG. Press a key." NL); } else pr(NL "Log not saved: not run from a floppy." NL "Press a key." NL); anykey(); return; }
+    pr(loop ? "Loop" NL : "Full" NL);
+    pr(NL "This writes to a hard drive. On a" NL "machine with the fault it can wreck" NL "the partition." NL "USE A SPARE ONE." NL NL "Drive letter (C-P), Esc quits: "); while (tcall(1, &kq, 1)) key();   /* a held F or L key must not pick the drive */
     do { k = key(); if (k == 27) return; k &= 0xdf; } while (k < 'C' || k > 'P'); drv = k; dn = k - 'A'; { char t[4]; t[0] = k; t[1] = 0; pr(t); }
-    if (dn == bootdev) pr(NL NL "THE ST BOOTED FROM THAT DRIVE. If the" NL "fault is there it may not boot again."); pr(NL "Sure? (Y/N) "); do { k = key(); if (k == 27) return; k &= 0xdf; } while (k != 'Y' && k != 'N'); if (k != 'Y') return; pr("Y" NL "Full test, or Loop while heating? (F/L) "); do { k = key(); if (k == 27) return; k &= 0xdf; } while (k != 'F' && k != 'L'); loop = k == 'L'; pr(loop ? "Loop" NL NL : "Full" NL NL);
+    if (dn == bootdev) pr(NL NL "THE ST BOOTED FROM THAT DRIVE. If the" NL "fault is there it may not boot again."); pr(NL "Sure? (Y/N) "); do { k = key(); if (k == 27) return; k &= 0xdf; } while (k != 'Y' && k != 'N'); if (k != 'Y') return; pr("Y" NL NL);
 
     pr("1. Driver writes one file" NL);
     for (i = 0; i < NS; i++) mk(buf + i * 512, i, 0);
@@ -224,24 +269,25 @@ void cmain(void) {
     for (i = 0; i < (u16)bpb[3] && !cl; i++) { s[0] = 4; s[1] = 0; s[2] = HI(dir); s[3] = LO(dir); s[4] = 1; s[5] = (short)(rec + i); s[6] = dn; if (tcall(13, s, 7)) break;
         for (k = 2; k + 4 <= (u16)bpb[0]; k += 2) if (!dir[k] && dir[k + 1] == 0x20 && !dir[k + 2] && !dir[k + 3]) { u16 c = dir[k - 2] | (dir[k - 1] << 8);
             if (c >= 2 && c < (u16)bpb[7] + 2) { off = ((u32)(c - 2) * (u16)bpb[1] + (u16)bpb[6]) * ((u16)bpb[0] / 512); a_off = off; supcall(j_find); if (r_k) { cl = c; shift = -1; break; } } } }
-    if (!cl) { pr("STEDMA.TST not found in the root folder" NL "just after writing it: directory damaged?" NL); drvbad = 1; goto verdict; }
-    if (shift) { drvbad = 1; pr("DRIVER'S OWN WRITES DAMAGED: folder entry" NL "  "); if (shift < 0) pr("has lost its name" NL); else { pr("is "); num(shift); pr(" bytes out of place" NL); } }
+    if (!cl) { pr("STEDMA.TST not found in the root folder" NL "just after writing it. Is the directory" NL "damaged?" NL); drvbad = 1; goto verdict; }
+    if (shift) { drvbad = 1; pr("DRIVER'S OWN WRITES DAMAGED:" NL "  folder entry "); if (shift < 0) pr("has lost its name" NL); else { pr("is "); num(shift); pr(" bytes out of place" NL); } }
     off = ((u32)(cl - 2) * (u16)bpb[1] + (u16)bpb[6]) * ((u16)bpb[0] / 512);
     a_off = off; supcall(j_find); k = r_k;
     for (i = 0; i < 8; i++) if (devs & (1 << i)) { pr("ACSI device "); num(i); pr(" answers" NL); }
-    if (!k) { pr("The file's sectors were not found on any" NL "ACSI device. Is this an ACSI drive?" NL "Direct write test skipped." NL); goto fold; }
-    pr("Found: device "); num(adev); pr(", sector "); num(asec); pr(", "); num(nsec); pr(" sectors" NL);
+    if (!k) { pr("The file's sectors were not found on" NL "any ACSI device. Is this an ACSI drive?" NL "Direct write test skipped." NL); goto fold; }
+    pr("Found: device "); num(adev); pr("," NL "  sector "); num(asec); pr(", "); num(nsec); pr(" sectors" NL);
     { long e; supcall(j_file); e = r_bad;
     if (drvbad < 0) drvbad = 0; drvbad += e;
-    if (nsec < NS && !e) pr("(file is in pieces, using the first part)" NL);
-    if (e) { pr("DRIVER'S OWN WRITES DAMAGED: "); lostmsg(); } else pr("Driver's own file is correct" NL); }
+    if (nsec < NS && !e) pr("(file in pieces, using the first part)" NL);
+    if (e) { pr("DRIVER'S OWN WRITES DAMAGED:" NL "  "); lostmsg(); } else pr("Driver's own file is correct" NL); }
     flushlog();
 
     { int cb = asec < 0x200000UL ? 6 : 11; pr("Command is "); num(cb); pr(" bytes: the classic fault" NL "would lose "); num(cb * 2); pr(" bytes after byte 32" NL); }
-    if (loop) { static long bt[5], wt[5], er; static int ls[5], la[5], seen[5]; long pass = 0, z; short kq = 0x0b; int q = (u16)bpb[0] / 512;
-        pr(NL "2. Loop: heat or cool the chip now." NL "SPACE stops. Bad writes so far, by type:" NL "P=16-bit+pause W=16-bit L=32-bit" NL "A=32-bit all D=your driver" NL); flushlog(); while (tcall(1, &kq, 1)) key();
+    if (loop) { static long bt[5], wt[5], er; static int ls[5], la[5], seen[5]; long pass = 0, z, pd = 0, pc = 0, pb = 0, lw; u32 cw; int q = (u16)bpb[0] / 512;
+        pr(NL "2. Loop: heat or cool the chip now." NL "SPACE stops. Bad writes so far:" NL "P=16-bit+pause W=16-bit L=32-bit" NL "A=32-bit all D=your driver" NL "C=false steps in the chip check" NL); flushlog(); while (tcall(1, &kq, 1)) key();
         if (q > nsec) pr("(driver writes can't be looped here)" NL);
         for (;;) { if (tcall(1, &kq, 1) && key() == ' ') break; pass++;
+            lw = bt[2] + bt[3] + bt[4]; cw = sl[0]; a_ser = 5; supcall(j_check);
             for (m = 0; m < 5; m++) { r_err = 0;
                 if (m < 4) { a_mode = m; a_n = 1; a_cnt = 10; supcall(j_wtest); wt[m] += 10; }
                 else { if (q > nsec) continue;
@@ -252,25 +298,29 @@ void cmain(void) {
                     if (r_bad >= 0) r_bad = z; }
                 if (r_bad < 0) { pr(NL "stopped, signature gone" NL); hwerr++; goto stop; }
                 bt[m] += r_bad; er += r_err;
-                if (r_bad && (!seen[m] || lost != ls[m] || lostat != la[m]) && seen[m] < 8) { seen[m]++; ls[m] = lost; la[m] = lostat; pr(NL "Pass "); num(pass); pr(", "); pr(mn[m]); pr(": "); lostmsg(); flushlog(); } }
-            { int save = logn; pr("\r"); num(pass); pr(": P"); num(bt[0]); pr(" W"); num(bt[1]); pr(" L"); num(bt[2]); pr(" A"); num(bt[3]); pr(" D"); num(bt[4]); pr("  "); logn = save; } }
+                if (r_bad && (!seen[m] || lost != ls[m] || lostat != la[m]) && seen[m] < 8) { seen[m]++; ls[m] = lost; la[m] = lostat; pr(NL "Pass "); num(pass); pr(", "); pr(mn[m]); pr(":" NL "  "); lostmsg(); flushlog(); } }
+            supcall(j_check); { int x = bt[2] + bt[3] + bt[4] != lw, y = sl[0] != cw; pd += x; pc += y; pb += x && y; }
+            { int save = logn; pr("\r"); num(pass); pr(": P"); num(bt[0]); pr(" W"); num(bt[1]); pr(" L"); num(bt[2]); pr(" A"); num(bt[3]); pr(" D"); num(bt[4]); pr(" C"); num(sl[0]); pr("  "); logn = save; } }
 stop:   pr(NL NL "Totals after "); num(pass); pr(" passes" NL);
         for (m = 0; m < 5; m++) { pr(mn[m]); pr(": "); num(bt[m]); pr(" of "); num(wt[m]); pr(" writes bad" NL); }
+        if (fillbad) { pr("The chip check can't be used here:" NL); fillmsg(); }
+        else { pr("Chip check, false steps:" NL "  "); steps(0); pr(NL "  "); steps(1); pr(NL "Passes with lost data "); num(pd); pr("," NL "  with false steps "); num(pc); pr(", both "); num(pb); pr(NL); }
         if (er) { pr("Drive errors: "); num(er); pr(NL); hwerr += er; } if (rdbad) { pr("Reads that were right the second time: "); num(rdbad); pr(NL); }
         pbad = bt[0]; wbad = bt[1]; lbad = bt[2] + bt[3]; lpdrv = bt[4]; flushlog();
         pr(NL "LET THE CHIP COOL, then press SPACE" NL "to delete the test file." NL); while (key() != ' ') ; supcall(j_restore); goto verdict; }
 
-    pr(NL "2. Direct writes, checked by reading back" NL);
+    pr(NL "2. Direct writes, each one read back" NL);
     for (m = 0; m < 4; m++) { err = 0; bad = 0; pr(mn[m]); pr(": "); a_mode = m; a_n = 1; a_cnt = 200; supcall(j_wtest); bad = r_bad; err = r_err; k = lost; i = lostat;
         if (bad >= 0 && nsec > 1) { a_n = nsec; a_cnt = 50; supcall(j_wtest); err += r_err; if (r_bad < 0) bad = -1; else { if (!bad) { k = lost; i = lostat; } bad += r_bad; } }
         if (bad < 0) { pr("stopped, signature gone" NL); hwerr++; break; }
-        num(bad); pr(" of "); num(nsec > 1 ? 250 : 200); pr(" writes bad"); if (err) { pr(", "); num(err); pr(" errors"); hwerr += err; } pr(NL);
+        num(bad); pr(" of "); num(nsec > 1 ? 250 : 200); pr(" writes bad"); if (err) { pr("," NL "  "); num(err); pr(" errors"); hwerr += err; } pr(NL);
         if (bad) { lost = k; lostat = i; pr("  "); lostmsg(); }
         if (m >= M_LONG) lbad += bad; else if (m == M_WORD) wbad = bad; else pbad = bad;
         supcall(j_restore); flushlog(); }
+    a_ser = 50; supcall(j_check); if (fillbad) { pr("The chip check can't be used here:" NL); fillmsg(); } else { pr("Chip check, false steps:" NL "  "); steps(0); pr(NL "  "); steps(1); pr(NL); }
     if (rdbad) { pr("Reads that were right the second time: "); num(rdbad); pr(NL); }
 fold:
-    if (drvbad > 0) { pr(NL "3. Folder test skipped: the driver already" NL "damages data on this machine" NL); goto verdict; }
+    if (drvbad > 0) { pr(NL "3. Folder test skipped: the driver" NL "already damages data on this machine" NL); goto verdict; }
     pr(NL "3. Folders and files through the driver" NL);
     for (i = 1; i <= 5; i++) { pr("Round "); num(i); pr(NL); bad = folders(i); flushlog(); if (bad) { dbad = bad; break; } }
     if (!dbad) pr("5 rounds, all correct" NL);
@@ -285,6 +335,7 @@ verdict:
     else if (drvbad > 0 || dbad) pr("DRIVER / FILE SYSTEM WRITES FAILED." NL);
     else if (hwerr || rdbad) pr("NO LOST DATA, BUT THERE WERE ERRORS." NL);
     else if (adev < 0) pr("FOLDERS AND FILES OK." NL "Direct writes were not tested." NL);
+    else if (!fillbad && sl[0] + sl[1]) pr("NO DATA LOST THIS TIME, BUT" NL "THE CHIP CHECK SAW THE FAULT." NL "The address counter steps by itself." NL);
     else pr("PASS. No lost data." NL);
     if (dbad || drvbad > 0) pr("Test files left on the drive. Reformat" NL "the partition before using it again." NL);
     else Fdelete(mkp("STEDMA.TST", -1, ""));

@@ -8,7 +8,7 @@
 set -e
 cd "$(dirname "$0")"; T=$(mktemp -d); X=m68k-linux-gnu
 { $X-gcc --version | head -1
-$X-gcc -m68000 -Os -ffreestanding -fno-builtin -fno-pic -fno-pie -fno-stack-protector -fno-tree-loop-distribute-patterns -fomit-frame-pointer -mstrict-align -fno-strict-aliasing -fno-store-merging -Wall -Wno-array-bounds -c stedma.c -o $T/a.o
+$X-gcc -m68000 -Os -ffreestanding -fno-builtin -fno-pic -fno-pie -fno-stack-protector -fno-tree-loop-distribute-patterns -fomit-frame-pointer -mstrict-align -malign-int -fno-strict-aliasing -fno-store-merging -Wall -Wno-array-bounds -c stedma.c -o $T/a.o
 $X-gcc -m68000 -c crt0.S -o $T/c.o
 cat > $T/l.ld <<'L'
 ENTRY(_start)
