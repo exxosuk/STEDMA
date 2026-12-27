@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Free software under the GNU GPL, version 3 or later, with added terms: credit must be kept and changed versions marked.
  * See LICENSE and ADDITIONAL-TERMS.txt. There is NO WARRANTY of any kind. */
-/* stedma.c - STEDMA.PRG 1.3 (27 Dec 2026): looks for the classic STE "bad DMA" fault on an ACSI hard drive.
+/* stedma.c - STEDMA.PRG 1.4 (27 Dec 2026): looks for the classic STE "bad DMA" fault on an ACSI hard drive.
  * What it does, on the drive letter you choose:
  *   1. Makes one 16KB file, X:\STEDMA.TST, through the installed hard disk driver, then reads it straight off the disk.
  *   2. Overwrites that file's own sectors with its own ACSI writes, sending the command bytes four ways: 16-bit with a
@@ -12,7 +12,9 @@
  *   Loop mode (1.1, L at the prompt): after step 1, the three ways and the installed driver (Rwabs, one record of the file) take
  *   turns, 10 writes each, until SPACE is pressed, so
  *   a chip can be heated or cooled while watching. No folder test. Writes only STEDMA.TST's own sectors.
- * 1.3: chip check (C). Watches the DMA address counter ($FF8609/0B/0D) instead of a disk. The counter must stand still while the DMA chip's
+ * 1.4: the floppy and 1772 tests (A), which were a program of their own (FLOPTEST), are in floppy.c.
+ * 1.3: chip check (C). The idea of watching the address counter comes from BADDMA by Atarinside (github.com/Atarinside/BADDMA); the code here is
+ *   STEDMA's own. Watches the DMA address counter ($FF8609/0B/0D) instead of a disk. The counter must stand still while the DMA chip's
  *   sector count register is written; on a machine with the fault it steps on by itself. Only that register is used, so no command and no data
  *   goes to any drive, and always in the memory to drive direction, so no memory is changed. The same check also takes turns in the loop and
  *   runs in the full test, to compare it with real writes. The disk write code is unchanged since 1.1.
@@ -28,6 +30,7 @@
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned long u32;
 extern long tcall(long trap, const short *args, long n);
 extern void dcache_clr(long cpu);
+extern void floppytest(void);   /* floppy.c: has its own menu, log and memory. Nothing else runs after it */
 #define NS 16
 #define BARRIER __asm__ volatile("" : : : "memory")
 #define HDR 32
@@ -242,13 +245,13 @@ void cmain(void) {
     long h, err, bad, lbad = 0, wbad = 0, pbad = 0, dbad = 0, drvbad = -1, hwerr = 0; int i, k, m, dn; short s[8]; short *bpb; u32 rec, off; u16 cl = 0; u8 *dir; int shift = 0, loop; short kq = 0x0b; long lpdrv = 0;
     static const char *mn[5] = { "16-bit + pause", "16-bit        ", "32-bit        ", "32-bit all    ", "your driver   " };
     supcall(j_init);
-    cconws("\033E\033v"); lg(NL "----------------------------------------" NL); pr("STEDMA 1.3 - STE hard drive DMA test" NL NL "CPU 680"); hex(((cpu / 10) << 4) | (cpu % 10), 2); pr("  machine "); hex(mch, 8); pr("  TOS "); hex(tosv, 4); pr(NL);
+    cconws("\033E\033v"); lg(NL "----------------------------------------" NL); pr("STEDMA 1.4 - STE DMA and floppy test" NL NL "CPU 680"); hex(((cpu / 10) << 4) | (cpu % 10), 2); pr("  machine "); hex(mch, 8); pr("  TOS "); hex(tosv, 4); pr(NL);
     if ((mch >> 16) == 3) { pr(NL "This is a Falcon: it has no ACSI port." NL "Nothing written. Press a key." NL); anykey(); return; }
     if (multi) { pr(NL "MiNT or MagiC is running. Start this" NL "from plain TOS. Nothing written." NL "Press a key." NL); anykey(); return; }
     buf = (u8 *)((Malloc(70000L) + 15) & ~15L); if ((long)buf < 1000 || (u32)buf + 70000UL > 0xe00000UL) { pr("Not enough ST-RAM" NL); key(); return; }
     rb = buf + NS * 512 * 2 + 1024; dir = rb + NS * 512 * 2 + 1024;
-    pr(NL "C = check the DMA chip, writes nothing" NL "F = full test, WRITES to a hard drive" NL "L = loop for heating, WRITES as well" NL "C, F or L, Esc quits: ");
-    do { k = key(); if (k == 27) return; k &= 0xdf; } while (k != 'C' && k != 'F' && k != 'L'); loop = k == 'L';
+    pr(NL "C = check the DMA chip, writes nothing" NL "F = full test, WRITES to a hard drive" NL "L = loop for heating, WRITES as well" NL "A = floppy drive and 1772 tests" NL "C, F, L or A, Esc quits: ");
+    do { k = key(); if (k == 27) return; k &= 0xdf; } while (k != 'C' && k != 'F' && k != 'L' && k != 'A'); if (k == 'A') { floppytest(); return; } loop = k == 'L';
     if (k == 'C') { short gd = 0x19; chipcheck(); if (tcall(1, &gd, 1) < 2) { flushlog(); pr(NL "Saved in STEDMA.LOG. Press a key." NL); } else pr(NL "Log not saved: not run from a floppy." NL "Press a key." NL); anykey(); return; }
     pr(loop ? "Loop" NL : "Full" NL);
     pr(NL "This writes to a hard drive. On a" NL "machine with the fault it can wreck" NL "the partition." NL "USE A SPARE ONE." NL NL "Drive letter (C-P), Esc quits: "); while (tcall(1, &kq, 1)) key();   /* a held F or L key must not pick the drive */

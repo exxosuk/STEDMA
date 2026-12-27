@@ -1,8 +1,9 @@
-STEDMA 1.3 (27 Dec 2026) - STE bad DMA tester
+STEDMA 1.4 (27 Dec 2026) - STE bad DMA and floppy tester
 by exxos - www.exxosforum.co.uk
 
 Tests an STE for the classic "bad DMA" fault, the one which wrecks a
-hard drive partition when you make a few folders.
+hard drive partition when you make a few folders. Also tests the floppy
+drive, the 1772 floppy chip and the bus between that and the DMA chip.
 
 USE AT YOUR OWN RISK. It works for me, but it may not work for
 others. There is no warranty of any kind, and no promises it won't go
@@ -11,15 +12,15 @@ rogue and start a family.
 F AND L WRITE TO YOUR HARD DRIVE. If your machine has the fault, they
 can wreck the partition you pick. Use a spare one with nothing on it
 that you want, and back up your other partitions first. C writes to no
-hard drive at all.
+hard drive at all. A only ever uses floppy drive A:.
 
 To use it:
  1. Start the ST in plain TOS (not MiNT or MagiC), with your hard disk
     driver loaded for F and L.
  2. Run STEDMA.PRG from floppy, so the log is saved there.
- 3. Pick C, F or L. For F and L, pick the drive letter and press Y.
+ 3. Pick C, F, L or A. For F and L, pick the drive letter and press Y.
 
-C = chip check, new in 1.3. Watches the DMA address counter, which
+C = chip check. Watches the DMA address counter, which
     must not move by itself. Nothing goes to the drive. SPACE stops it.
 F = full test. Writes to the drive in four different ways, 250 times
     each, then makes and checks folders and files, 5 times over.
@@ -27,6 +28,8 @@ L = loop. The same writes plus your own hard disk driver, taking
     turns, over and over. It shows how many went wrong so far. Good
     for a fault which only shows up when the machine is warm. SPACE
     stops it. Let the machine cool, then press SPACE again.
+A = floppy drive and 1772 tests. They have their own menu, see
+    FLOPPY.TXT.
 
 The letters in loop mode:
  P = 16-bit writes with a pause     W = 16-bit writes
@@ -56,24 +59,35 @@ How it was tested:
  With the original CPU: 16-bit writes 0 of 1320 bad, 32-bit writes 59
  of 1320, my hard disk driver 22 of 660. Cold, it passed.
 
- So the HC CPU, the classic fix which I first found in 2017, does cure
- it on this machine. It may not cure every one, so run the loop again
- after fitting one. See my STE DMA Survival Guide for that and the
- other fixes:
+ The HC CPU is the classic fix, which I first found in 2017. It has
+ worked on several of my own machines and many other people have
+ confirmed it on theirs. The odd machine has other faults as well, and
+ Christian Zietz has one which still fails with an HC CPU. Why, I don't
+ know. So run the loop again after fitting one. My STE DMA Survival
+ Guide has that and the other fixes:
  www.exxosforum.co.uk/atari/last/DMASG/index.htm
 
  Also 27 runs in an emulator, with the fault added and without it, all
  with the right answer. The C test is new and has only been run in the
- emulator so far.
+ emulator so far. How the floppy tests were tested is in FLOPPY.TXT.
 
-If a partition gets wrecked, my PARTCLR program can empty it again.
+If a partition gets wrecked, my PARTCLR program can empty it again
+(github.com/exxosuk/STEDMA, PARTCLR folder).
 Results are added to STEDMA.LOG.
 
 F and L need an ACSI drive. IDE and SCSI drives get just the folder
 test. It will not run on a Falcon. It has been used on one real STE and
 in an emulator, not on an ST, Mega STE or TT.
 
-Thanks to Christian Zietz, who worked out what causes the fault.
+Thanks to:
+ Christian Zietz, who found the difference between word (16-bit) and
+ long word (32-bit) writes to the DMA chip: the long ones set the
+ fault off, and word ones avoid it.
+ www.chzsoft.de/site/hardware/new-atari-ste-bad-dma-investigation
+ Atarinside, whose BADDMA gave me the idea of checking the DMA address
+ counter. The code in STEDMA is its own.
+ github.com/Atarinside/BADDMA
+ Everyone who tried the fixes on their own machines and reported back.
 
 Licence: GNU GPL version 3 or later, with added terms. You can use, copy
 and change it, but credit to exxos must be kept, changed versions must
@@ -82,9 +96,10 @@ LICENSE and ADDITIONAL-TERMS.txt.
 
 Files:
  STEDMA.PRG   the program
+ FLOPPY.TXT   the floppy and 1772 tests
  STEDMA.PNG   example screen of the loop, from an emulator set up to
               have the fault
  CHIPCHK.PNG  the same for the chip check
- SOURCE       stedma.c, crt0.S and build.sh (gcc-m68k-linux-gnu)
+ SOURCE       stedma.c, floppy.c, crt0.S, build.sh (gcc-m68k-linux-gnu)
  LICENSE      the GNU GPL version 3
  ADDITIONAL-TERMS.txt   the credit terms

@@ -1,0 +1,70 @@
+STEDMA 1.4 - the floppy drive and 1772 tests (A in the menu)
+by exxos - www.exxosforum.co.uk
+
+This was a separate program called FLOPTEST. It is now merged into
+STEDMA. The tests are the same as in FLOPTEST 1.2, with one fix: a side
+which could not be read, but came back once the head had been to track 0
+and back, was not counted. Now it is.
+
+TOS tries a bad floppy sector 3 times and says nothing if a later try
+works. This talks to the floppy chip itself, one try at a time, and
+writes down every failure. It does this with the machine quiet, with
+the CPU busy, and with the blitter busy.
+
+HOW TO RUN IT
+1. Run STEDMA.PRG from a hard drive if you can, else from a floppy,
+   and press A.
+2. Press W for write and read (needs a disk with no files on it), R for
+   read only, or B for the chip bus and drive signals only.
+3. Put the test disk in A: and press SPACE. It can format the disk if
+   needed, and asks first.
+4. Leave it running. SPACE stops it.
+5. The results are added to STEDMA.LOG. If it was started from a floppy
+   it asks for that disk back at the end.
+
+WHAT IT CHECKS (W, R and B unless it says otherwise)
+- Chip bus: writes the 1772's registers and reads them back, thousands
+  of times. A wrong value is shown with the data line, D0 to D7. These
+  lines run between the DMA chip and the 1772. A wrong D6 can look like
+  "write protected".
+- DMA address counter: written and read back. It does not use those
+  lines.
+- Drive signals: write protect, track 0 and index are watched for
+  changes that should not be there.
+- Sectors (W and R): written and read back, or only read.
+- Formatting (W only): one side per load, then every sector is checked.
+- Dead track sides (W only): at the start it looks at every track. A
+  side with no sectors is formatted. If it reads again the marks had
+  been wiped. If not, that spot is bad and is left out.
+- A false "write protected" is counted, and the test carries on.
+
+IF A SIDE STOPS READING
+It checks what still works: the disk turning, track 0, the other side
+and other tracks. It waits 15 seconds for the track to come back, then
+(W only) formats it. This counts as one error.
+
+IF THE MACHINE RESETS
+Run it again with W and the same test disk. The disk keeps a note of how
+far it got, and STEDMA shows it and puts it in the log.
+
+THE LINE FOR EACH PASS
+pass: quiet, CPU / blitter shared, bursts, with CPU / head on wrong
+track / chip bus and drive signals.
+In B mode: pass: register reads, looks at the signals: errors.
+All zeros is good.
+
+WHAT IT WRITES
+W writes and formats tracks 1 to 78 and writes one sector on track 79.
+It refuses a disk with files on it. R and B write nothing to the test
+disk. It does not use TOS's own disk routines while testing, so TOS's
+"drive not responding" box is not tested.
+
+HOW IT WAS TESTED
+FLOPTEST 1.2 ran 33 passes on my STE with the STE536 fitted, nothing
+wrong: 293124 reads of the 1772's registers, 64400 checks of the DMA
+address counter, 399807 looks at the drive signals, 8748 sectors
+written, 8748 read, and 161 sides formatted and checked.
+Also 34 runs in an emulator, some with faults put in on purpose. The
+merged version has only been run in the emulator so far.
+
+Not for the Falcon, MiNT or MagiC. Use at your own risk.

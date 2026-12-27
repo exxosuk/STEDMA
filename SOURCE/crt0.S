@@ -3,7 +3,7 @@
 | Free software under the GNU GPL, version 3 or later, with added terms: credit must be kept and changed versions marked.
 | See LICENSE and ADDITIONAL-TERMS.txt. There is NO WARRANTY of any kind.
 | crt0.S - start-up for STEDMA.PRG: shrinks memory, sets the stack, calls cmain. Also tcall(), the one TOS trap entry,
-| and the cache routine. Built by build.sh. Depended on by: stedma.c.
+| and the cache routine. Built by build.sh. Depended on by: stedma.c, floppy.c.
 	.text
 	.globl	_start, tcall, supcall, dcache_clr
 _start:

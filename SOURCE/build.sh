@@ -3,18 +3,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Free software under the GNU GPL, version 3 or later, with added terms: credit must be kept and changed versions marked.
 # See LICENSE and ADDITIONAL-TERMS.txt. There is NO WARRANTY of any kind.
-# build.sh - builds STEDMA.PRG from stedma.c and crt0.S for the 68000 (TOS executable with relocation table).
+# build.sh - builds STEDMA.PRG from stedma.c, floppy.c and crt0.S for the 68000 (TOS executable with relocation table).
 # Needs: gcc-m68k-linux-gnu, binutils, python3. Run by hand: sh build.sh. Writes STEDMA.PRG, build.log, STEDMA.LST.
 set -e
 cd "$(dirname "$0")"; T=$(mktemp -d); X=m68k-linux-gnu
 { $X-gcc --version | head -1
-$X-gcc -m68000 -Os -ffreestanding -fno-builtin -fno-pic -fno-pie -fno-stack-protector -fno-tree-loop-distribute-patterns -fomit-frame-pointer -mstrict-align -malign-int -fno-strict-aliasing -fno-store-merging -Wall -Wno-array-bounds -c stedma.c -o $T/a.o
+$X-gcc -m68000 -Os -ffreestanding -fno-builtin -fno-pic -fno-pie -fno-stack-protector -fno-tree-loop-distribute-patterns -fomit-frame-pointer -mstrict-align -malign-int -fno-strict-aliasing -fno-store-merging -Wall -Wno-array-bounds -Wno-misleading-indentation -c stedma.c -o $T/a.o
+$X-gcc -m68000 -Os -ffreestanding -fno-builtin -fno-pic -fno-pie -fno-stack-protector -fno-tree-loop-distribute-patterns -fomit-frame-pointer -mstrict-align -malign-int -fno-strict-aliasing -fno-store-merging -fno-expensive-optimizations -Wall -Wno-array-bounds -Wno-misleading-indentation -c floppy.c -o $T/b.o
 $X-gcc -m68000 -c crt0.S -o $T/c.o
 cat > $T/l.ld <<'L'
 ENTRY(_start)
 SECTIONS { . = 0; .text : { *c.o(.text) *(.text*) *(.rodata*) *(.data*) . = ALIGN(4); } .bss : { *(.bss*) *(COMMON) . = ALIGN(4); } /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) } }
 L
-$X-ld -nostdlib --no-relax --emit-relocs -T $T/l.ld -o $T/p.elf $T/c.o $T/a.o
+$X-ld -z noexecstack --no-warn-rwx-segments -nostdlib --no-relax --emit-relocs -T $T/l.ld -o $T/p.elf $T/c.o $T/a.o $T/b.o
 $X-objdump -d $T/p.elf > STEDMA.LST; $X-objcopy -O binary -j .text $T/p.elf $T/p.bin
 $X-objdump -r $T/p.elf > $T/rel; $X-size -A $T/p.elf > $T/size
 python3 - $T <<'P'
