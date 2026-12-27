@@ -1,0 +1,23 @@
+STEDMA - additional terms
+Copyright (C) 2026 exxos (www.exxosforum.co.uk)
+
+STEDMA is licensed under the GNU General Public License, version 3 or (at
+your option) any later version. See LICENSE. The following terms are added
+to it, as section 7 of that licence allows.
+
+1. Credit must be kept (section 7b). Every copy, and every program that
+   contains STEDMA or any part of it, changed or not, must keep the
+   copyright notices in the source files and this line, in the source and
+   in the documentation that goes with it:
+
+     Based on STEDMA by exxos - www.exxosforum.co.uk
+
+   If the program shows credits or legal notices on screen, the line must
+   be shown there as well.
+
+2. Changed versions must say so (section 7c). They must be marked as
+   changed and must not be passed off as the original STEDMA.
+
+For the avoidance of doubt, the GPL itself already requires that anyone who
+gives out STEDMA, or a program based on it, also makes the complete source
+available under the same licence.
