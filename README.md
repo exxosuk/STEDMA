@@ -58,28 +58,9 @@ These runs were done on 22 December 2026 with STEDMA 1.1. The code which writes 
 
 ### The HC CPU, the classic fix
 
-I first found that swapping the CPU for an HC type cured this in February 2017, and it is written up on my [DMA fix page](https://www.exxosforum.co.uk/atari/last/DMAfix/index.htm). It is also in my [STE DMA Survival Guide](https://www.exxosforum.co.uk/atari/last/DMASG/index.htm), along with the other causes and fixes, such as pull-ups and the power supply.
+The table shows it: the same machine went from 81 bad writes to none, just from swapping the CPU for an HC type, with the chips as hot as I dared.
 
-It is a solid fix. It has worked on several of my own machines, and many other people have confirmed it on theirs over the years. For example:
-
-- Oliver de Font, on more than one STE with the -38 DMA chip (user reports on the [DMA fix page](https://www.exxosforum.co.uk/atari/last/DMAfix/index.htm))
-- [Dlfrsilver](https://www.exxosforum.co.uk/forum/viewtopic.php?p=140333#p140333), where changing the DMA chip did not help but the HC CPU did
-- [dad664npc](https://www.exxosforum.co.uk/forum/viewtopic.php?p=103966#p103966), whose STE had the hard drive write problems and was fine with the HC CPU fitted
-- [rubber_jonnie](https://www.exxosforum.co.uk/forum/viewtopic.php?p=23549#p23549), who says that change on its own is enough to resolve DMA issues on the STE
-
-The table above puts numbers on it: the same machine went from 81 bad writes to none, just from swapping the CPU, with the chips as hot as I dared.
-
-I have never said it will fix every machine. There are many ways the DMA can fail, and no single fix covers them all, which is exactly why the survival guide was written. For example, these people on my forum had no luck with the HC CPU on its own, and it turned out to be something else:
-
-- [The power supply](https://www.exxosforum.co.uk/forum/viewtopic.php?p=124174#p124174), cured by recapping it properly
-- [The drive's cable](https://www.exxosforum.co.uk/forum/viewtopic.php?p=140797#p140797)
-- [The drive's own firmware](https://www.exxosforum.co.uk/forum/viewtopic.php?p=57519#p57519)
-
-It also matters where the CPU came from, as faulty and fake ones are about.
-
-Christian Zietz writes that his STE still failed with an HC CPU. I have not seen that machine, so I can't say why.
-
-So if the loop still finds bad writes with an HC CPU fitted, go through the rest of the guide.
+There are many ways the DMA can fail, and no single fix covers them all. The HC CPU and the other causes and fixes are all in my [STE DMA Survival Guide](https://www.exxosforum.co.uk/atari/last/DMASG/index.htm).
 
 ### In an emulator
 

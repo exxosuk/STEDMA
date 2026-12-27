@@ -59,14 +59,9 @@ How it was tested:
  With the original CPU: 16-bit writes 0 of 1320 bad, 32-bit writes 59
  of 1320, my hard disk driver 22 of 660. Cold, it passed.
 
- The HC CPU is the classic fix, which I first found in 2017. It has
- worked on several of my own machines and many other people have
- confirmed it on theirs. I have never said it will fix every machine.
- There are many ways the DMA can fail: the power supply, the drive's
- cable and the drive's own firmware have all turned out to be the cause
- for people on my forum. That is why I wrote the STE DMA Survival
- Guide. If the loop still finds bad writes with an HC CPU fitted, go
- through the rest of it:
+ So the HC CPU, the classic fix, cured it. There are many ways the DMA
+ can fail, and no single fix covers them all. The HC CPU and the other
+ causes and fixes are all in my STE DMA Survival Guide:
  www.exxosforum.co.uk/atari/last/DMASG/index.htm
 
  Also 27 runs in an emulator, with the fault added and without it, all
