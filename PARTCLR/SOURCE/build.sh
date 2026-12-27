@@ -1,8 +1,7 @@
 #!/bin/sh
 # Copyright (C) 2026 exxos (www.exxosforum.co.uk)
-# SPDX-License-Identifier: GPL-3.0-or-later
-# Free software under the GNU GPL, version 3 or later, with added terms: credit must be kept and changed versions marked.
-# See LICENSE and ADDITIONAL-TERMS.txt. There is NO WARRANTY of any kind.
+# Licence: LICENSE.TXT. Private, non-commercial use only; credit must be kept; changed or reused code must be published
+# in full under the same licence; nothing may be sold. There is NO WARRANTY of any kind.
 # build.sh - builds PARTCLR.PRG from partclr.c and crt0.S for the 68000 (TOS executable with relocation table).
 # Needs: gcc-m68k-linux-gnu, binutils, python3. Run by hand: sh build.sh. Writes PARTCLR.PRG, build.log, PARTCLR.LST.
 set -e

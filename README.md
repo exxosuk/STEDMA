@@ -124,18 +124,23 @@ sh build.sh
 
 ## Changes
 
+- **Licence** (27 December 2026): from now on my own licence, below, in place of the GNU GPL. Copies taken before this change stay under the GPL they came with.
 - **1.4** (27 December 2026): the floppy and 1772 tests, which were a separate program called FLOPTEST, with one fix: a disk side which dropped out for a moment and came back was not counted. PARTCLR 1.0 added to this repository.
 - **1.3** (27 December 2026): the C test, also run as part of F and L. The test is now picked before the drive letter. All text fits in low resolution.
 - **1.2** (22 December 2026): first release.
 
 ## Licence
 
-GNU GPL version 3 or later ([LICENSE](LICENSE)), with added terms ([ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt)). In short:
+The full terms are in [LICENSE.TXT](LICENSE.TXT). In short:
 
-- You can use it, copy it and change it.
-- Credit must be kept: "Based on STEDMA by exxos - www.exxosforum.co.uk".
-- Changed versions must say they are changed.
-- If you give it out, changed or not, or use any of it in your own program, the complete source must be made available under the same licence.
+- For private, non-commercial use only.
+- Credit must always be kept: "Based on STEDMA by exxos - www.exxosforum.co.uk".
+- You can share it for free, unchanged.
+- If you change it, or use any part of it in your own work, and give that out, you must publish the complete source under the same licence and say it is changed.
+- Nothing may be sold, and it may not be used commercially, without my written permission.
+- There is no warranty of any kind.
+
+PARTCLR has the same licence (PARTCLR/LICENSE.TXT).
 
 ## Thanks
 

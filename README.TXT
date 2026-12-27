@@ -86,10 +86,11 @@ Thanks to:
  github.com/Atarinside/BADDMA
  Everyone who tried the fixes on their own machines and reported back.
 
-Licence: GNU GPL version 3 or later, with added terms. You can use, copy
-and change it, but credit to exxos must be kept, changed versions must
-say they are changed, and the source must be given out with them. See
-LICENSE and ADDITIONAL-TERMS.txt.
+Licence: for private, non-commercial use only. Credit to exxos must
+always be kept. You can share it for free, unchanged. If you change it
+or use any part of it and give that out, you must publish the complete
+source under the same licence. Nothing may be sold. See LICENSE.TXT.
+(Copies taken before 27 Dec 2026 stay under the GNU GPL they came with.)
 
 Files:
  STEDMA.PRG   the program
@@ -98,5 +99,4 @@ Files:
               have the fault
  CHIPCHK.PNG  the same for the chip check
  SOURCE       stedma.c, floppy.c, crt0.S, build.sh (gcc-m68k-linux-gnu)
- LICENSE      the GNU GPL version 3
- ADDITIONAL-TERMS.txt   the credit terms
+ LICENSE.TXT  the licence

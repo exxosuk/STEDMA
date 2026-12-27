@@ -1,7 +1,6 @@
 /* Copyright (C) 2026 exxos (www.exxosforum.co.uk)
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Free software under the GNU GPL, version 3 or later, with added terms: credit must be kept and changed versions marked.
- * See LICENSE and ADDITIONAL-TERMS.txt. There is NO WARRANTY of any kind. */
+ * Licence: LICENSE.TXT. Private, non-commercial use only; credit must be kept; changed or reused code must be published
+ * in full under the same licence; nothing may be sold. There is NO WARRANTY of any kind. */
 /* stedma.c - STEDMA.PRG 1.4 (27 Dec 2026): looks for the classic STE "bad DMA" fault on an ACSI hard drive.
  * What it does, on the drive letter you choose:
  *   1. Makes one 16KB file, X:\STEDMA.TST, through the installed hard disk driver, then reads it straight off the disk.

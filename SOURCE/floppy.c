@@ -1,7 +1,6 @@
 /* Copyright (C) 2026 exxos (www.exxosforum.co.uk)
- * SPDX-License-Identifier: GPL-3.0-or-later
- * Free software under the GNU GPL, version 3 or later, with added terms: credit must be kept and changed versions marked.
- * See LICENSE and ADDITIONAL-TERMS.txt. There is NO WARRANTY of any kind. */
+ * Licence: LICENSE.TXT. Private, non-commercial use only; credit must be kept; changed or reused code must be published
+ * in full under the same licence; nothing may be sold. There is NO WARRANTY of any kind. */
 /* floppy.c - the floppy tests of STEDMA (A in its menu): looks for floppy faults that TOS hides, on drive A:, with the machine quiet and busy.
  * This was a program of its own, FLOPTEST 1.2 (25 Dec 2026). Merged into STEDMA 1.4 (27 Dec 2026): the tests are the same. Changed: the name, the log
  *   file, how it is started, and a side that could not be read and came back when the head had been to track 0 is now counted (see j_track). The version numbers below are FLOPTEST's.
