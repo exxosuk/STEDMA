@@ -2,6 +2,8 @@
 
 Tests an Atari STE for the classic "bad DMA" fault, the one which wrecks a hard drive partition when you make a few folders. It also tests the floppy drive, the 1772 floppy chip and the bus between that and the DMA chip.
 
+There are two more programs in here: [RDYTEST](#rdytest-for-68030-accelerators), for a different fault which I have only seen with a 68030 accelerator, and [PARTCLR](#partclr-for-a-wrecked-partition), which clears a wrecked partition.
+
 By exxos - [exxosforum.co.uk](https://www.exxosforum.co.uk)
 
 ![The long test running in an emulator set up to have the fault](STEDMA.PNG)
@@ -123,6 +125,28 @@ TOS tries a bad floppy sector 3 times and says nothing if a later try works. The
 
 The chip bus test writes the 1772's registers and reads them back thousands of times. If a value comes back wrong, it says which data line it was. A bad line there is one way to get a false "write protected" message.
 
+## RDYTEST, for 68030 accelerators
+
+This is a different fault from the classic one, but it comes from the same DMA chip. Loading from floppy throws up drive errors, even though the disk is fine. So far I have only seen it with a 68030 accelerator which has its cache turned on.
+
+When an accelerator is running from its cache and its own RAM, the data bus in the STE goes quiet and all its lines drift high. If the CPU then reads the floppy chip, the DMA chip has to pull a lot of them low at the same moment, and that can make its RDY line jump up. The STE takes that as "ready", so the CPU is given its answer before the floppy chip has put it there.
+
+[RDYTEST](RDYTEST) does those reads over and over and counts the bad ones. No disk is used, and nothing goes to the hard drive.
+
+![RDYTEST on my own STE with the STE536](RDYTEST/RDYTEST.JPG)
+
+That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. With nothing connected to RDY, 80% of the reads were bad. Just having a scope probe on the RDY line brought that down to 25%. With the same probe switched to 1X, which loads the line more, there was not a single bad one in 3.2 million reads. So RDY is where it goes wrong.
+
+New firmware for the STE536 which copes with it is being tested.
+
+- It needs a 68030 accelerator with fast RAM. On a plain 68000 it stops with a message.
+- You don't need a scope to run it. PASS means your accelerator copes with it, FAIL means it doesn't.
+- It says nothing about the classic hard drive fault, use STEDMA for that one.
+- The floppy tests above found nothing on the same machine, but I didn't note if the cache was on for those, so they don't say anything about this fault.
+- Not known yet: whether other DMA chips, an ST or other accelerators do it, and whether it can upset a hard drive.
+
+Instructions are in its [README.TXT](RDYTEST/README.TXT).
+
 ## PARTCLR, for a wrecked partition
 
 [PARTCLR](PARTCLR) puts one hard drive partition back to "just formatted" in a few seconds, for when STEDMA or the fault itself has wrecked its folders. The partition table and the other drive letters are left alone. **Everything on the partition you pick is lost.** Instructions are in its [README.TXT](PARTCLR/README.TXT), and the source is in the same folder.
@@ -142,6 +166,7 @@ sh build.sh
 
 ## Changes
 
+- **RDYTEST 1.1** (28 December 2026) added to this repository. STEDMA itself has not changed.
 - **Licence** (27 December 2026): from now on my own licence, below, in place of the GNU GPL. Copies taken before this change stay under the GPL they came with.
 - **1.5** (28 December 2026): a quick test and a long test in place of the full test and the loop. The long test now makes folders as well, runs until you press a key, shows the time and logs when each failure happened and how many bytes were lost. The folder test makes TOS read everything back off the disk, checks the FAT and the root folder, and tells a bad read from a bad write.
 - **1.4** (27 December 2026): the floppy and 1772 tests, which were a separate program called FLOPTEST, with one fix: a disk side which dropped out for a moment and came back was not counted. PARTCLR 1.0 added to this repository.
@@ -159,7 +184,7 @@ The full terms are in [LICENSE.TXT](LICENSE.TXT). In short:
 - Nothing may be sold, and it may not be used commercially, without my written permission.
 - There is no warranty of any kind.
 
-PARTCLR has the same licence (PARTCLR/LICENSE.TXT).
+PARTCLR and RDYTEST have the same licence, each with its own LICENSE.TXT.
 
 ## Thanks
 

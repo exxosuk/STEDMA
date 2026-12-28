@@ -1,0 +1,42 @@
+RDYTEST - licence
+Copyright (C) 2026 exxos - www.exxosforum.co.uk
+
+This covers everything here that is my own work: programs, source
+code, designs, documentation and pictures. Other people's work inside
+it keeps its own licence (see the end).
+
+1. Private use only. You may use it for your own personal,
+   non-commercial use, on as many of your own machines as you like.
+
+2. Credit, always. Every copy, and anything made with any part of it,
+   changed or not, must keep my copyright notices and this line, in
+   the files, in the documentation and on any credits screen:
+
+     Based on RDYTEST by exxos - www.exxosforum.co.uk
+
+3. Sharing. You may share it, for free, unchanged, together with this
+   licence and its read-me.
+
+4. Changes. If you change it, or use any part of it in your own work,
+   and give that out to anyone in any form, you must at the same time
+   publish the complete source of the changed or new work, free of
+   charge, under this same licence, and mark it as changed. You must
+   not pass it off as the original, or as your own work.
+
+5. Nothing is to be sold. You may not sell it, charge for it, include
+   it in anything that is sold (boards, kits, machines, disks,
+   downloads or services), or use it commercially in any other way,
+   changed or not, without my written permission.
+
+6. Programs given without their source may not be reverse engineered,
+   disassembled, decompiled or patched, except as far as the law of
+   your country allows it and does not let a licence forbid it.
+
+7. No warranty. It is given as it is, without warranty of any kind.
+   You use it at your own risk, and I am not liable for any loss or
+   damage that comes from using it.
+
+8. If you break these terms, your right to use it ends.
+
+Other people's work in it:
+None.
