@@ -1,125 +1,80 @@
-RDYTEST 1.2 (28 Dec 2026) - floppy chip reads with a 68030 accelerator
+STE DMA chip tests 1.2 (28 December 2026)
 by exxos - www.exxosforum.co.uk
 
-Counts bad reads of the floppy chip in an ST or STE with a 68030
-accelerator. It is for when loading from floppy throws up drive errors
-with the cache on, even though the disk is fine.
+NEW: RDYTEST now runs on a stock STE or ST with its 68000 as well.
+Please don't use RDYTEST 1.0 or 1.1 any more, they could say PASS on a
+machine with the fault.
 
-This is not the classic "bad DMA" fault with hard drives. STEDMA tests
-for that one.
+What this is about
+  On my STE with the C025913-38 DMA chip and a 68030 board, reads of
+  the floppy chip came back wrong when the cache was on. The top 8
+  data lines of such a read come out of the DMA chip's own buffer. If
+  all the data lines are high just before the read and the buffer
+  holds 00, the chip pulls all 8 down at once and its RDY line jumps
+  up with it. The STE can take that as "ready" and give DTACK to the
+  CPU about 315ns too early, before the byte is there.
 
-No disk is read or written, and nothing goes to the hard drive.
+What they need
+  RDYTEST: any ST or STE with its 68000, or with a 68030 board that
+  has fast RAM and TOS 2.06 or later or EmuTOS.
+  FDCSCOPE: only the 68030 board.
+  No disk is read or written.
 
-USE AT YOUR OWN RISK. It works for me, but it may not work for others.
-There is no warranty of any kind.
+RDYTEST.TOS 1.3 - counts the bad reads
+  Start it from the desktop and leave it for ten seconds. It does
+  80,000 reads at a time with 00 in the DMA chip's buffer, and shows
+  PASS on green if they were all good, or FAIL on red. There is one
+  sign for each go: a dot = all good, 2 = 20 to 29% wrong, 7 = 70 to
+  79% wrong and so on, S = right byte but the read was cut short.
+  "us a read" is how long one read takes with 00 and with FF in the
+  buffer. The two should be the same. If the first one is shorter,
+  DTACK came too early.
+  Three lines show if the buffer makes a difference:
+    as loaded  the buffer as it was when the program started
+    all 00     filled with 00
+    all FF     filled with FF
+  "top" is the upper byte as it was read back.
+  Keys 1 to 4 are only for people with a scope, to compare what is on
+  the RDY line. Press one and don't change anything until the count at
+  the end of its line has gone (12 seconds with a 68030, about 35 with
+  a 68000):
+    1  with nothing on RDY
+    2  with a scope probe on RDY, switched to 10X
+    3  the same probe switched to 1X, if it has a switch
+    4  anything else you want to try
+  Any other key ends it.
 
-PLEASE DON'T USE 1.1 ANY MORE. It could say PASS on a machine with the
-fault, because it used whatever the last disk access had left in the
-DMA chip's buffer. 1.2 fills that buffer itself.
+  My STE536 with nothing on RDY: 00 about 79% wrong, FF none. With the
+  new firmware: none wrong.
 
-To use it:
- 1. You need a 68030 accelerator with fast RAM, and TOS 2.06 or later
-    or EmuTOS. On a plain 68000 it stops with a message. If it isn't
-    in fast RAM it says so, because the fault can't show then.
- 2. Run RDYTEST.TOS from the desktop. A few times a second it does
-    80,000 reads, and shows PASS on green if none was wrong or FAIL on
-    red if some were. You don't need a scope for this.
- 3. Any key but 1 to 4 ends it.
+  Don't leave a capacitor on RDY. I tried 116pF, and the next thing
+  the STE wrote to the floppy wrecked its directory.
 
-There is one sign for each go: a dot = none wrong, 2 = 20 to 29%
-wrong, 7 = 70 to 79% wrong and so on.
+FDCSCOPE.TOS 1.4 - the same reads in a steady loop for a scope
+  Unplug everything from the printer port first, its strobe line gets
+  pulses. Trigger on the falling edge of the strobe, the read is just
+  to the left of it.
+    W  a pulse after a WRONG read only
+    E  a pulse after EVERY read
+    L  as E, but with all data lines low before the read
+    F  as E, but with FF in the buffer instead of 00
+  With L and F it should not go wrong. The keys also work while it
+  runs, any other key ends it.
 
-Three lines show if the buffer makes a difference:
-   as loaded  the buffer as it was when the program started
-   all 00     filled with 00, the worst case. PASS and FAIL are for
-              this one
-   all FF     filled with FF
- "top" is the upper byte of the reads, which comes from the buffer.
+Where to put the probes, on my STE (the type without a separate
+Blitter chip)
+  DTACK   R102, front leg (the other leg is 5V)
+  RDY     R303, rear leg (the other leg is 5V), right of the YM2149
+  Strobe  printer port pin 1
 
-PASS means your accelerator copes with it. It says nothing about the
-classic hard drive fault.
+What to report
+  The machine, any accelerator board and its firmware, the number on
+  the DMA chip (C025913-38, C398739 or IMP), and a photo of RDYTEST.
+  A PASS is just as useful as a FAIL.
 
-If it says FAIL and you have a scope:
- You can check if it comes from the RDY line of the DMA chip, as it
- does on mine. Press a key, and don't change anything until the count
- at the end of its line has gone (about 12 seconds):
-   1  with nothing on RDY
-   2  with a scope probe on RDY, switched to 10X
-   3  the same probe switched to 1X, if it has a switch
-   4  anything else you want to try
- One photo of the screen then shows them all.
+Tested on
+  My STE536 in an STE with the C025913-38. With a plain 68000 RDYTEST
+  has only been run in an emulator so far, and so has FDCSCOPE 1.4.
 
- RDY is pin 38 of the 40 pin DMA chip. On my STE, the type without a
- separate Blitter chip, it is also on the rear leg of R303, to the
- right of the YM2149. The other leg is 5V.
-
- Don't leave a capacitor on RDY. I tried 116pF, and the next thing the
- STE wrote to the floppy wrecked its directory.
-
-FDCSCOPE.TOS 1.4, for looking at it with a scope:
- The same reads in a steady loop. UNPLUG everything from the printer
- port first, its strobe line gets pulses. Trigger on the falling edge
- of the strobe (printer port pin 1). The read is just to the left of
- it.
-   W  a pulse after a WRONG read only
-   E  a pulse after EVERY read
-   L  as E, but with all the data lines low before the read
-   F  as E, but with FF in the buffer instead of 00
- With L and F it should not go wrong. The keys also work while it
- runs, any other key ends it. DTACK is on the front leg of R102 on my
- STE, the other leg is 5V. Keep in mind that a probe on RDY makes the
- fault happen less, or not at all.
-
-What goes wrong:
- When the data bus has been quiet for about a microsecond, all its
- lines are high. If the CPU then reads the floppy chip, the upper 8
- data lines come out of the DMA chip's own buffer. With zeros in it
- the chip has to pull all 8 of them low at the same moment, and that
- can make its RDY line jump up. The STE takes that as "ready" and
- gives DTACK to the CPU about 315ns too early, before the byte is
- there.
-
- The buffer still holds the end of the last disk access, so the fault
- comes and goes with what was read from the disk.
-
- An accelerator with its cache on leaves the bus quiet all the time. A
- 68000 hardly ever does.
-
-How it was tested:
- My own STE with the C025913-38 DMA chip and my STE536 accelerator,
- nothing on RDY:
-
-   Normal firmware, buffer 00    79.1% bad
-   Normal firmware, buffer FF    none
-   New firmware, buffer 00       none in 11.5 million reads
-
- The new firmware is still being tested. With 1.1, normal firmware and
- all three in one go, 3.2 million reads each:
-
-   Nothing on RDY         80.4% bad
-   Scope probe at 10X     25.2% bad
-   The same probe at 1X   none
-
- FDCSCOPE 1.4 has only been run in an emulator so far, 1.3 was used on
- my STE.
-
- Not tested on an ST, with other accelerators or with other DMA chips.
-
-If you run it, I would like to hear about it on my forum: the machine,
-the accelerator and its firmware, the number on the DMA chip, and what
-the test shows.
-
-Licence: for private, non-commercial use only. Credit to exxos must
-always be kept. You can share it for free, unchanged. If you change it
-or use any part of it and give that out, you must publish the complete
-source under the same licence. Nothing may be sold. See LICENSE.TXT.
-
-Files:
- RDYTEST.TOS   the program
- FDCSCOPE.TOS  the same reads in a steady loop, for a scope
- RDYTEST.JPG   what RDYTEST 1.2 showed on my STE
- PROBE.JPG     the same with 1.1, with and without a scope probe
-               on RDY
- SOURCE        rdytest.c, core.S, crt0.s and build.sh
-               (m68k-atari-mint-gcc)
- LICENSE.TXT   the licence
+Licence: see LICENSE.TXT. Free for private use, credit always,
+nothing is to be sold.

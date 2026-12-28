@@ -2,7 +2,7 @@
 
 Tests an Atari STE for the classic "bad DMA" fault, the one which wrecks a hard drive partition when you make a few folders. It also tests the floppy drive, the 1772 floppy chip and the bus between that and the DMA chip.
 
-There are two more programs in here: [RDYTEST](#rdytest-for-68030-accelerators), for a different fault which I have only seen with a 68030 accelerator, and [PARTCLR](#partclr-for-a-wrecked-partition), which clears a wrecked partition.
+There are two more programs in here: [RDYTEST](#rdytest-for-bad-floppy-chip-reads), for a different fault which I have only seen with a 68030 accelerator so far, and [PARTCLR](#partclr-for-a-wrecked-partition), which clears a wrecked partition.
 
 By exxos - [exxosforum.co.uk](https://www.exxosforum.co.uk)
 
@@ -99,9 +99,23 @@ These were a program of their own called FLOPTEST, and are now merged into STEDM
 | Sectors read | 8,748 | 0 |
 | Disk sides formatted and checked | 161 | 0 |
 
+### The long test on my STE
+
+Version 1.5's long test has run on my STE with the STE536 and its new firmware fitted, on 28 December 2026. That was 34 minutes with the DMA chip and the GSTMCU heated up, and it includes the new folder check and the C test:
+
+| Test | How many | Bad |
+|---|---|---|
+| Folder rounds | 73 | 0 |
+| My installed hard disk driver | 730 | 0 |
+| 32-bit writes | 1460 | 0 |
+| 16-bit writes | 1460 | 0 |
+| DMA address counter, C test | 292,000 | 0 |
+
+So it keeps quiet on a machine which is fine. L runs the C test in turn with the real writes, and the log says at the end how often the two agreed.
+
 ### Not proven yet
 
-The new folder check, the long test, the C test and the merged version of the floppy tests have only been run in the emulator so far. They still have to be tried on my faulty STE. L also runs the C test in turn with the real writes, and the log says at the end how often the two agreed.
+The new folder check and the C test still have to be tried on the same STE with the original CPU, to see if they catch the real fault there. The merged version of the floppy tests has only been run in the emulator so far.
 
 ## The C test
 
@@ -125,9 +139,11 @@ TOS tries a bad floppy sector 3 times and says nothing if a later try works. The
 
 The chip bus test writes the 1772's registers and reads them back thousands of times. If a value comes back wrong, it says which data line it was. A bad line there is one way to get a false "write protected" message.
 
-## RDYTEST, for 68030 accelerators
+## RDYTEST, for bad floppy chip reads
 
 This is a different fault from the classic one, but it comes from the same DMA chip. Loading from floppy throws up drive errors, even though the disk is fine. So far I have only seen it with a 68030 accelerator which has its cache turned on.
+
+**RDYTEST now runs on a stock STE or ST as well, so we can find out if it happens there too.** If you have one, please run it for ten seconds and let me know on [exxosforum.co.uk](https://www.exxosforum.co.uk) what it says, along with the number on your DMA chip. A PASS is just as useful as a FAIL.
 
 When an accelerator is running from its cache and its own RAM, the data bus in the STE goes quiet and all its lines drift high. If the CPU then reads the floppy chip, the upper 8 data lines come out of the DMA chip's own buffer, which still holds the end of the last disk access. If there are zeros in it, the chip has to pull all 8 of them low at the same moment, and that can make its RDY line jump up. The STE takes that as "ready", so the CPU is given its answer before the floppy chip has put it there.
 
@@ -135,22 +151,24 @@ So it comes and goes, depending on what was read from the disk last. [RDYTEST](R
 
 ![RDYTEST on my own STE with the STE536](RDYTEST/RDYTEST.JPG)
 
-That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. On the left is its normal firmware. With $00 in the buffer 79% of the reads were bad, with $FF not a single one. On the right is new firmware which copes with it, and that had no bad reads in over 11 million. It is still being tested.
+That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. On the left is its normal firmware. With $00 in the buffer 79% of the reads were bad, with $FF not a single one. On the right is new firmware which copes with it, and that had no bad reads in over 11 million. Since then it has also done 34 minutes of STEDMA's long test on an ACSI drive, with the DMA chip and the GSTMCU heated up, and there wasn't a single error.
 
 What is connected to the RDY line makes a difference as well ([photo](RDYTEST/PROBE.JPG), all three done in one go). With nothing on it 80% of the reads were bad, with a scope probe on it 25%, and with the same probe switched to 1X, which loads the line more, there was not a single bad one in 3.2 million reads. So RDY is where it goes wrong.
 
 **Don't fit a capacitor to RDY because of that.** I tried 116pF, and the next thing the STE wrote to the floppy wrecked its directory. RDY is also used to hand over every word of a DMA transfer.
 
-- It needs a 68030 accelerator with fast RAM. On a plain 68000 it stops with a message.
-- You don't need a scope to run it. PASS means your accelerator copes with it, FAIL means it doesn't.
+- It runs on any ST or STE with its 68000, or with a 68030 accelerator which has fast RAM.
+- You don't need a scope to run it. PASS means your machine is fine with it, FAIL means it isn't.
+- It also shows how long one read takes with 00 and with FF in the buffer. If the first one is shorter, DTACK came too early, even if the byte happened to be right.
+- Version 1.3 has run on my own STE with the STE536, and that was a PASS. With a plain 68000 it has only been run in an emulator so far, which is why I would like to see some real ones.
 - Please don't use RDYTEST 1.1 any more. It used whatever was left in the buffer, so it could say PASS on a machine with the fault.
 - It says nothing about the classic hard drive fault, use STEDMA for that one.
 - The floppy tests above found nothing on the same machine, but I didn't note if the cache was on for those, so they don't say anything about this fault.
-- Not known yet: whether other DMA chips, an ST or other accelerators do it, and whether it can upset a hard drive.
+- Not known yet: whether a stock STE, an ST, other DMA chips or other accelerators do it, and whether it can upset a hard drive.
 
 Instructions are in its [README.TXT](RDYTEST/README.TXT), and the source is in the same folder.
 
-FDCSCOPE is in there as well. It does the same reads in a steady loop, so you can look at them on a scope. **Unplug anything on the printer port before you run that one**, as it uses the strobe line to trigger the scope. Version 1.4 has only been run in an emulator so far, 1.3 was used on my STE.
+FDCSCOPE is in there as well, for a 68030 accelerator only. It does the same reads in a steady loop, so you can look at them on a scope. **Unplug anything on the printer port before you run that one**, as it uses the strobe line to trigger the scope. Version 1.4 has only been run in an emulator so far, 1.3 was used on my STE.
 
 ## PARTCLR, for a wrecked partition
 
@@ -178,6 +196,7 @@ sh build.sh
 
 ## Changes
 
+- **RDYTEST 1.3** (28 December 2026): runs on a stock 68000 as well, and shows how long a read takes, the CPU and the TOS version.
 - **RDYTEST 1.2** and **FDCSCOPE 1.4** (28 December 2026): both fill the DMA chip's buffer themselves now, because the fault depends on what is in it. RDYTEST 1.1 could say PASS on a machine with the fault.
 - **RDYTEST 1.1** with its source, and **FDCSCOPE 1.3** (28 December 2026) added to this repository. STEDMA itself has not changed.
 - **Licence** (27 December 2026): from now on my own licence, below, in place of the GNU GPL. Copies taken before this change stay under the GPL they came with.
