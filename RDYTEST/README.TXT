@@ -1,7 +1,8 @@
-STE DMA chip tests 1.2 (28 December 2026)
+STE DMA chip tests 1.3 (28 December 2026)
 by exxos - www.exxosforum.co.uk
 
-NEW: RDYTEST now runs on a stock STE or ST with its 68000 as well.
+NEW: RDYTEST 1.4 also gives the right numbers with the C398739-001A DMA
+chip. With an accelerator and that chip 1.3 showed the wrong ones.
 Please don't use RDYTEST 1.0 or 1.1 any more, they could say PASS on a
 machine with the fault.
 
@@ -13,6 +14,8 @@ What this is about
   holds 00, the chip pulls all 8 down at once and its RDY line jumps
   up with it. The STE can take that as "ready" and give DTACK to the
   CPU about 315ns too early, before the byte is there.
+  The later C398739-001A does it as well, and it also goes wrong when
+  the 8 lines all go up at once.
 
 What they need
   RDYTEST: any ST or STE with its 68000, or with a 68030 board that
@@ -20,19 +23,23 @@ What they need
   FDCSCOPE: only the 68030 board.
   No disk is read or written.
 
-RDYTEST.TOS 1.3 - counts the bad reads
+RDYTEST.TOS 1.4 - counts the bad reads
   Start it from the desktop and leave it for ten seconds. It does
   80,000 reads at a time with 00 in the DMA chip's buffer, and shows
   PASS on green if they were all good, or FAIL on red. There is one
   sign for each go: a dot = all good, 2 = 20 to 29% wrong, 7 = 70 to
-  79% wrong and so on, S = right byte but the read was cut short.
+  79% wrong and so on, S = right byte but the read was cut short,
+  L = only the "low bus" test went wrong. "status" is the right answer
+  of the floppy chip which the reads are compared with.
   "us a read" is how long one read takes with 00 and with FF in the
   buffer. The two should be the same. If the first one is shorter,
   DTACK came too early.
-  Three lines show if the buffer makes a difference:
+  Four lines show if the buffer makes a difference:
     as loaded  the buffer as it was when the program started
     all 00     filled with 00
     all FF     filled with FF
+    FF after a low bus   filled with FF, and all data lines low just
+               before the read, so that 8 of them go up at once
   "top" is the upper byte as it was read back.
   Keys 1 to 4 are only for people with a scope, to compare what is on
   the RDY line. Press one and don't change anything until the count at
@@ -44,13 +51,14 @@ RDYTEST.TOS 1.3 - counts the bad reads
     4  anything else you want to try
   Any other key ends it.
 
-  My STE536 with nothing on RDY: 00 about 79% wrong, FF none. With the
-  new firmware: none wrong.
+  My STE536 with nothing on RDY: 00 about 79% wrong with the
+  C025913-38 and 68% with the C398739-001A, FF none. With the new
+  firmware: none wrong with either chip.
 
   Don't leave a capacitor on RDY. I tried 116pF, and the next thing
   the STE wrote to the floppy wrecked its directory.
 
-FDCSCOPE.TOS 1.4 - the same reads in a steady loop for a scope
+FDCSCOPE.TOS 1.5 - the same reads in a steady loop for a scope
   Unplug everything from the printer port first, its strobe line gets
   pulses. Trigger on the falling edge of the strobe, the read is just
   to the left of it.
@@ -69,12 +77,13 @@ Blitter chip)
 
 What to report
   The machine, any accelerator board and its firmware, the number on
-  the DMA chip (C025913-38, C398739 or IMP), and a photo of RDYTEST.
+  the DMA chip (C025913-38, C398739-001A or IMP), and a photo of it.
   A PASS is just as useful as a FAIL.
 
 Tested on
-  My STE536 in an STE with the C025913-38. With a plain 68000 RDYTEST
-  has only been run in an emulator so far, and so has FDCSCOPE 1.4.
+  My STE536 in an STE, with the C025913-38 and the C398739-001A. With
+  a plain 68000 RDYTEST has only been run in an emulator so far, and
+  so has FDCSCOPE 1.5.
 
 Licence: see LICENSE.TXT. Free for private use, credit always,
 nothing is to be sold.

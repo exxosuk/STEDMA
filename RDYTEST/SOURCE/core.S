@@ -8,7 +8,7 @@
 | long lq0(void *st, int n, int ref): 68000. A shift by 10 leaves the bus alone for 24 clocks (3us at 8MHz), then the read.
 |   Both make n + 1 reads and return how many of them were not ref (low byte). They add the ticks they took to _tick.
 | int rd1(void *st): one read for certain: the last thing on the bus before it is 0000 (an ST-RAM word; for a 68000 the first word of ORI.B #0,D0), and the
-|   fault has never shown up then. Called by rdytest.c.
+|   fault does not show up then, except with a C398739-001A and FF in its buffer. Called by rdytest.c.
 	.comm	_tick,4
 	.text
 	.balign	16

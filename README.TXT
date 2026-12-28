@@ -81,9 +81,10 @@ How it was tested:
  not changed since.
 
  Version 1.5 also had 42 runs in an emulator, with the fault added and
- without it, all with the right answer. The new folder check, the long
- test and C have only been run in the emulator so far. How the floppy
- tests were tested is in FLOPPY.TXT.
+ without it, all with the right answer. The long
+ test with the new folder check and C has run on my STE with the
+ STE536 for 34 minutes, no errors. How the floppy tests were tested
+ is in FLOPPY.TXT.
 
 If a partition gets wrecked, don't use it until it has been cleared.
 My PARTCLR program can do that (github.com/exxosuk/STEDMA, PARTCLR
