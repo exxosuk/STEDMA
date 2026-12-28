@@ -42,6 +42,19 @@ If it says FAIL and you have a scope:
  separate Blitter chip, it is also on the rear leg of R303, to the
  right of the YM2149. The other leg is 5V.
 
+FDCSCOPE.TOS 1.3, for looking at it with a scope:
+ The same reads in a steady loop. UNPLUG everything from the printer
+ port first, its strobe line gets pulses. Trigger on the falling edge
+ of the strobe (printer port pin 1). The read is just to the left of
+ it.
+   W  a pulse after a WRONG read only
+   E  a pulse after EVERY read
+   L  as E, but with all the data lines low before the read, and then
+      it does not go wrong
+ The keys also work while it runs, any other key ends it. DTACK is on
+ the front leg of R102 on my STE, the other leg is 5V. Keep in mind
+ that a probe on RDY makes the fault happen less, or not at all.
+
 What goes wrong:
  When the data bus has been quiet for about a microsecond, all its
  lines are high. If the CPU then reads the floppy chip, the DMA chip
@@ -76,6 +89,9 @@ or use any part of it and give that out, you must publish the complete
 source under the same licence. Nothing may be sold. See LICENSE.TXT.
 
 Files:
- RDYTEST.TOS  the program
- RDYTEST.JPG  what it showed on my STE
- LICENSE.TXT  the licence
+ RDYTEST.TOS   the program
+ FDCSCOPE.TOS  the same reads in a steady loop, for a scope
+ RDYTEST.JPG   what RDYTEST showed on my STE
+ SOURCE        rdytest.c, core.S, crt0.s and build.sh
+               (m68k-atari-mint-gcc)
+ LICENSE.TXT   the licence

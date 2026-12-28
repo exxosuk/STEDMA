@@ -145,7 +145,9 @@ New firmware for the STE536 which copes with it is being tested.
 - The floppy tests above found nothing on the same machine, but I didn't note if the cache was on for those, so they don't say anything about this fault.
 - Not known yet: whether other DMA chips, an ST or other accelerators do it, and whether it can upset a hard drive.
 
-Instructions are in its [README.TXT](RDYTEST/README.TXT).
+Instructions are in its [README.TXT](RDYTEST/README.TXT), and the source is in the same folder.
+
+FDCSCOPE is in there as well. It does the same reads in a steady loop, so you can look at them on a scope. **Unplug anything on the printer port before you run that one**, as it uses the strobe line to trigger the scope.
 
 ## PARTCLR, for a wrecked partition
 
@@ -164,9 +166,16 @@ cd ../PARTCLR/SOURCE
 sh build.sh
 ```
 
+RDYTEST needs m68k-atari-mint-gcc instead (it was built with version 4.6.4):
+
+```
+cd RDYTEST/SOURCE
+sh build.sh
+```
+
 ## Changes
 
-- **RDYTEST 1.1** (28 December 2026) added to this repository. STEDMA itself has not changed.
+- **RDYTEST 1.1** with its source, and **FDCSCOPE 1.3** (28 December 2026) added to this repository. STEDMA itself has not changed.
 - **Licence** (27 December 2026): from now on my own licence, below, in place of the GNU GPL. Copies taken before this change stay under the GPL they came with.
 - **1.5** (28 December 2026): a quick test and a long test in place of the full test and the loop. The long test now makes folders as well, runs until you press a key, shows the time and logs when each failure happened and how many bytes were lost. The folder test makes TOS read everything back off the disk, checks the FAT and the root folder, and tells a bad read from a bad write.
 - **1.4** (27 December 2026): the floppy and 1772 tests, which were a separate program called FLOPTEST, with one fix: a disk side which dropped out for a moment and came back was not counted. PARTCLR 1.0 added to this repository.
