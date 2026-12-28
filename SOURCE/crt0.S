@@ -2,9 +2,9 @@
 | Licence: LICENSE.TXT. Private, non-commercial use only; credit must be kept; changed or reused code must be published
 | in full under the same licence; nothing may be sold. There is NO WARRANTY of any kind.
 | crt0.S - start-up for STEDMA.PRG: shrinks memory, sets the stack, calls cmain. Also tcall(), the one TOS trap entry,
-| and the cache routine. Built by build.sh. Depended on by: stedma.c, floppy.c.
+| the cache routine, and mchange() (1.5). Built by build.sh. Depended on by: stedma.c, floppy.c.
 	.text
-	.globl	_start, tcall, supcall, dcache_clr
+	.globl	_start, tcall, supcall, dcache_clr, mchange
 _start:
 	move.l	4(%sp),%a5
 	move.l	12(%a5),%d0
@@ -81,8 +81,79 @@ dcache_clr:
 9:	rts
 8:	.short	0xf4f8
 	rts
+| void mchange(long dev): makes TOS forget what it holds in memory of drive dev (0 = A), so that the next calls read the disk. User mode.
+| Atari's documented way: hdv_mediach says "changed" and hdv_rw gives E_CHNG for that drive only, until TOS asks for the drive's data again with
+| hdv_bpb. That puts all three vectors back; if it was never asked, they are put back here. Takes them only for one Fopen of a file which is not there.
+mchange:
+	move.l	4(%sp),%d0
+	movem.l	%d2-%d7/%a2-%a6,-(%sp)
+	move.w	%d0,mcdev
+	add.b	#'A',%d0
+	move.b	%d0,mcname
+	pea	mcset
+	jsr	supcall
+	addq.l	#4,%sp
+	clr.w	-(%sp)
+	pea	mcname
+	move.w	#0x3d,-(%sp)
+	trap	#1
+	addq.l	#8,%sp
+	tst.l	%d0
+	bmi.s	1f
+	move.w	%d0,-(%sp)
+	move.w	#0x3e,-(%sp)
+	trap	#1
+	addq.l	#4,%sp
+1:	pea	mcback
+	jsr	supcall
+	addq.l	#4,%sp
+	movem.l	(%sp)+,%d2-%d7/%a2-%a6
+	rts
+mcset:	move.l	0x472.w,mcobpb
+	move.l	0x476.w,mcorw
+	move.l	0x47e.w,mcomed
+	move.w	#1,mcon
+	move.l	#mcbpb,0x472.w
+	move.l	#mcrw,0x476.w
+	move.l	#mcmed,0x47e.w
+	rts
+mcback:	tst.w	mcon
+	beq.s	1f
+	clr.w	mcon
+	move.l	mcobpb,0x472.w
+	move.l	mcorw,0x476.w
+	move.l	mcomed,0x47e.w
+1:	rts
+mcbpb:	move.w	4(%sp),%d0
+	cmp.w	mcdev,%d0
+	bne.s	1f
+	bsr.s	mcback
+1:	move.l	mcobpb,%a0
+	jmp	(%a0)
+mcmed:	move.w	4(%sp),%d0
+	cmp.w	mcdev,%d0
+	bne.s	1f
+	moveq	#2,%d0
+	rts
+1:	move.l	mcomed,%a0
+	jmp	(%a0)
+mcrw:	move.w	14(%sp),%d0
+	cmp.w	mcdev,%d0
+	bne.s	1f
+	moveq	#-14,%d0
+	rts
+1:	move.l	mcorw,%a0
+	jmp	(%a0)
+	.balign	4
+mcname:	.asciz	"X:\\STEDMA.NIX"
+	.balign	4
 	.bss
 	.balign	4
+mcobpb:	.space	4
+mcorw:	.space	4
+mcomed:	.space	4
+mcdev:	.space	2
+mcon:	.space	2
 	.space	8192
 stack_top:
 	.space	12292

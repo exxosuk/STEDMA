@@ -1,33 +1,47 @@
-# STEDMA 1.4
+# STEDMA 1.5
 
 Tests an Atari STE for the classic "bad DMA" fault, the one which wrecks a hard drive partition when you make a few folders. It also tests the floppy drive, the 1772 floppy chip and the bus between that and the DMA chip.
 
 By exxos - [exxosforum.co.uk](https://www.exxosforum.co.uk)
 
-![The loop running in an emulator set up to have the fault](STEDMA.PNG)
+![The long test running in an emulator set up to have the fault](STEDMA.PNG)
 
 ## Read this first
 
-**The F and L tests write to your hard drive.** If your machine has the fault, they can wreck the partition you pick. Use a spare one with nothing on it that you want, and back up your other partitions first. The C test writes to no hard drive at all. The floppy tests only ever use drive A:, and refuse to write to a disk with files on it.
+**The Q and L tests write to your hard drive.** If your machine has the fault, they can wreck the partition you pick. Use a spare one with nothing on it that you want, and back up your other partitions first. The C test writes to no hard drive at all. The floppy tests only ever use drive A:, and refuse to write to a disk with files on it.
 
 **Use at your own risk.** It works for me, but it may not work for others. There is no warranty of any kind.
 
 ## Using it
 
-1. Start the ST in plain TOS (not MiNT or MagiC), with your hard disk driver loaded for F and L.
+1. Start the ST in plain TOS (not MiNT or MagiC), with your hard disk driver loaded for Q and L.
 2. Run STEDMA.PRG from floppy, so the log is saved there.
 3. Pick a test:
 
 | Key | Test | Writes to the hard drive? |
 |---|---|---|
+| Q | Quick test: folders and files through your own driver, then direct writes to the drive | Yes |
+| L | Long test: the same, taking turns until you press a key | Yes |
 | C | Checks the DMA chip on its own | No |
-| F | Full test: direct writes, then folders and files through your own driver | Yes |
-| L | Loop: every kind of write takes turns until you press SPACE, for a fault which only shows when the machine is warm | Yes |
 | A | Floppy drive and 1772 tests, with a menu of their own | Never the hard drive. The floppy only if you pick W |
+
+**Use the long test if you want to be sure.** The fault often waits until the machine is warm, so a pass in the first few minutes doesn't clear it. Leave L running for an hour or more.
 
 What the results mean is in [README.TXT](README.TXT), and [FLOPPY.TXT](FLOPPY.TXT) for the floppy tests.
 
-F and L need an ACSI drive. IDE and SCSI drives get just the folder test. It will not run on a Falcon. It has been used on one real STE and in an emulator, not on an ST, Mega STE or TT.
+Q and L need an ACSI drive. IDE and SCSI drives get just the folder test. It will not run on a Falcon. It has been used on one real STE and in an emulator, not on an ST, Mega STE or TT.
+
+## What it looks for
+
+The fault is in the writes, and what usually shows it is the desktop: make a few folders, save the desktop, open and close the window a few times, and the names turn to rubbish. So that is the main test.
+
+1. **Folders and files.** It makes 24 folders, 24 files and one more file in the root folder, through your own hard disk driver. Then it makes TOS forget what it has in memory and read the disk again, as the desktop does when you press Esc in a window. Every name, folder and file is checked, then all of it is deleted. At the end the FAT and the root folder must be exactly as they were before.
+2. **Direct writes.** STEDMA writes to its own test file in four different ways, 16-bit and 32-bit, and reads every one back. On a machine with the fault the 32-bit ones lose bytes and the 16-bit ones don't. This tells the classic fault from a bad drive, cable or power supply.
+3. **Your own driver.** In the long test your hard disk driver writes to the same file, and that is checked straight off the disk.
+
+If something is wrong it is read a second time. If it is right then, the write was fine and it counts as a bad read.
+
+It looks at what ends up on the disk, not at which DMA chip is fitted. A "good" DMA chip doesn't always cure these problems.
 
 ## How it was tested
 
@@ -64,7 +78,11 @@ There are many ways the DMA can fail, and no single fix covers them all. The HC 
 
 ### In an emulator
 
-No emulator I know of has this fault, so I added it to Hatari, to make sure STEDMA finds it when it is there and keeps quiet when it isn't. For the hard drive tests that was 27 runs with healthy and faulty machines, a 68000 and a 68030, TOS 1.04, 1.62, 2.06 and EmuTOS, different drivers and partitions, and a fault which comes and goes like it does with heat. Every one gave the right answer. The floppy tests had another 34 runs, some clean and some with faults put in on purpose: wrong bits on the 1772's data bus, lost words, wrong DMA addresses, missed head steps, damaged tracks and false write protects.
+No emulator I know of has this fault, so I added it to Hatari, to make sure STEDMA finds it when it is there and keeps quiet when it isn't. For version 1.5 that was 42 runs of the hard drive tests with healthy and faulty machines, a 68000 and a 68030, TOS 1.02 to 2.06 and EmuTOS, different drivers and partitions, and a fault which only starts after a while, like it does with heat. Every one gave the right answer.
+
+I also compared the old folder check with the new one on the same damaged disks. Seven folder rounds were damaged. The old check saw 4 of them and the new one saw all 7. In the other 3 only the FAT was damaged, and nothing looked wrong yet.
+
+The floppy tests had another 34 runs in version 1.4, some clean and some with faults put in on purpose: wrong bits on the 1772's data bus, lost words, wrong DMA addresses, missed head steps, damaged tracks and false write protects. They have not changed.
 
 ### The floppy tests
 
@@ -81,7 +99,7 @@ These were a program of their own called FLOPTEST, and are now merged into STEDM
 
 ### Not proven yet
 
-The C test is new and has only been run in the emulator so far, and so has the merged version of the floppy tests. The C test still has to be tried on my faulty STE. Until then, F and L are the real proof. L also runs the C test in turn with the real writes, and says at the end how often the two agreed.
+The new folder check, the long test, the C test and the merged version of the floppy tests have only been run in the emulator so far. They still have to be tried on my faulty STE. L also runs the C test in turn with the real writes, and the log says at the end how often the two agreed.
 
 ## The C test
 
@@ -125,6 +143,7 @@ sh build.sh
 ## Changes
 
 - **Licence** (27 December 2026): from now on my own licence, below, in place of the GNU GPL. Copies taken before this change stay under the GPL they came with.
+- **1.5** (28 December 2026): a quick test and a long test in place of the full test and the loop. The long test now makes folders as well, runs until you press a key, shows the time and logs when each failure happened and how many bytes were lost. The folder test makes TOS read everything back off the disk, checks the FAT and the root folder, and tells a bad read from a bad write.
 - **1.4** (27 December 2026): the floppy and 1772 tests, which were a separate program called FLOPTEST, with one fix: a disk side which dropped out for a moment and came back was not counted. PARTCLR 1.0 added to this repository.
 - **1.3** (27 December 2026): the C test, also run as part of F and L. The test is now picked before the drive letter. All text fits in low resolution.
 - **1.2** (22 December 2026): first release.

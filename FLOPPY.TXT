@@ -1,4 +1,4 @@
-STEDMA 1.4 - the floppy drive and 1772 tests (A in the menu)
+STEDMA 1.5 - the floppy drive and 1772 tests (A in the menu)
 by exxos - www.exxosforum.co.uk
 
 This was a separate program called FLOPTEST. It is now merged into

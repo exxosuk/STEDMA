@@ -375,7 +375,7 @@ void floppytest(void) {
     int i, l, t, s, k, q, loads, stop = 0, wp = 0, cut = 0, dead = 0, blton = 0; long c; u32 pass = 0, bootsum = 0, tot, a, b, n1, n2; short x[2];
     supcall(j_init); x[0] = 0x19; onflop = tcall(1, x, 1) < 2;
     x[0] = 64; x[1] = -1; { long r = tcall(14, x, 2); if (tosv >= 0x102) { hasblt = (r & 2) != 0; blton = r & 1; } }
-    cconws("\033E\033v"); lg(NL "=======================================" NL); pr("STEDMA 1.4 - floppy and 1772 tests" NL NL);
+    cconws("\033E\033v"); lg(NL "=======================================" NL); pr("STEDMA 1.5 - floppy and 1772 tests" NL NL);
     pr("CPU 680"); hex(((cpu / 10) << 4) | (cpu % 10), 2); pr("  machine "); hex(mch, 8); pr("  TOS "); hex(tosv, 4); pr(NL "Blitter "); pr(!hasblt ? "none" : blton ? "there, on in TOS" : "there, off in TOS"); pr(", step rate "); num(rate); pr(NL);
     lg("Cookies:"); quiet_scr = 1; for (i = 0; i < nck; i++) { char z[6]; int j; z[0] = ' '; for (j = 0; j < 4; j++) { char h = (char)(cookies[i][0] >> (24 - 8 * j)); z[j + 1] = h < 32 || h > 126 ? '.' : h; } z[5] = 0; pr(z); pr("="); hex(cookies[i][1], 8); } pr(NL); quiet_scr = 0;
     if ((mch >> 16) == 3) { pr(NL "Not for the Falcon: other hardware." NL "Press a key." NL); nokeys(); key(); return; }
