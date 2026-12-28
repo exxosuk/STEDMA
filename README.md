@@ -117,7 +117,7 @@ So it keeps quiet on a machine which is fine. L runs the C test in turn with the
 
 ### Not proven yet
 
-The new folder check and the C test still have to be tried on the same STE with the original CPU, to see if they catch the real fault there. The merged version of the floppy tests has now had 18 passes of writing, reading and formatting on the STE536 with its new firmware, with no errors. I didn't note if the cache was on for those, so they say nothing about the RDY fault further down.
+The new folder check and the C test still have to be tried on the same STE with the original CPU, to see if they catch the real fault there. The merged version of the floppy tests has only been run on that STE with the STE536 fitted (42 passes, no errors), not with the original CPU either.
 
 ## The C test
 
@@ -155,7 +155,7 @@ So it comes and goes, depending on what was read from the disk last. [RDYTEST](R
 
 ![RDYTEST on my own STE with the STE536](RDYTEST/RDYTEST.JPG)
 
-That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. On the left is its normal firmware. With $00 in the buffer 79% of the reads were bad, with $FF not a single one. On the right is new firmware which copes with it, and that had no bad reads in over 11 million. Since then it has also done 34 minutes of STEDMA's long test on an ACSI drive, with the DMA chip and the GSTMCU heated up, and there wasn't a single error. Copying 60 files from the hard drive to a floppy with both caches on went without a fault too, with every byte compared afterwards.
+That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. On the left is its normal firmware. With $00 in the buffer 79% of the reads were bad, with $FF not a single one. On the right is new firmware which copes with it, and that had no bad reads in over 11 million. Since then it has also done 34 minutes of STEDMA's long test on an ACSI drive, with the DMA chip and the GSTMCU heated up, and there wasn't a single error. Copying 60 files from the hard drive to a floppy with both caches on went without a fault too, with every byte compared afterwards. The floppy tests in STEDMA then did 42 passes with the cache on: 11,295 sectors written, 11,295 read back and 209 sides formatted, with no errors.
 
 What is connected to the RDY line makes a difference as well ([photo](RDYTEST/PROBE.JPG), all three done in one go). With nothing on it 80% of the reads were bad, with a scope probe on it 25%, and with the same probe switched to 1X, which loads the line more, there was not a single bad one in 3.2 million reads.
 

@@ -65,7 +65,8 @@ wrong: 293124 reads of the 1772's registers, 64400 checks of the DMA
 address counter, 399807 looks at the drive signals, 8748 sectors
 written, 8748 read, and 161 sides formatted and checked.
 Also 34 runs in an emulator, some with faults put in on purpose. The
-merged version has done 18 passes with W on the same STE with no
-errors. If the STE536's cache was on for those was not noted.
+merged version has done 42 passes with W on the same STE, with the
+STE536's new firmware and its cache on, nothing wrong: 11295 sectors
+written, 11295 read, and 209 sides formatted and checked.
 
 Not for the Falcon, MiNT or MagiC. Use at your own risk.
