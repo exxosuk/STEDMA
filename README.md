@@ -129,25 +129,28 @@ The chip bus test writes the 1772's registers and reads them back thousands of t
 
 This is a different fault from the classic one, but it comes from the same DMA chip. Loading from floppy throws up drive errors, even though the disk is fine. So far I have only seen it with a 68030 accelerator which has its cache turned on.
 
-When an accelerator is running from its cache and its own RAM, the data bus in the STE goes quiet and all its lines drift high. If the CPU then reads the floppy chip, the DMA chip has to pull a lot of them low at the same moment, and that can make its RDY line jump up. The STE takes that as "ready", so the CPU is given its answer before the floppy chip has put it there.
+When an accelerator is running from its cache and its own RAM, the data bus in the STE goes quiet and all its lines drift high. If the CPU then reads the floppy chip, the upper 8 data lines come out of the DMA chip's own buffer, which still holds the end of the last disk access. If there are zeros in it, the chip has to pull all 8 of them low at the same moment, and that can make its RDY line jump up. The STE takes that as "ready", so the CPU is given its answer before the floppy chip has put it there.
 
-[RDYTEST](RDYTEST) does those reads over and over and counts the bad ones. No disk is used, and nothing goes to the hard drive.
+So it comes and goes, depending on what was read from the disk last. [RDYTEST](RDYTEST) fills that buffer itself, then does those reads over and over and counts the bad ones. No disk is used, and nothing goes to the hard drive.
 
 ![RDYTEST on my own STE with the STE536](RDYTEST/RDYTEST.JPG)
 
-That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. With nothing connected to RDY, 80% of the reads were bad. Just having a scope probe on the RDY line brought that down to 25%. With the same probe switched to 1X, which loads the line more, there was not a single bad one in 3.2 million reads. So RDY is where it goes wrong.
+That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. On the left is its normal firmware. With $00 in the buffer 79% of the reads were bad, with $FF not a single one. On the right is new firmware which copes with it, and that had no bad reads in over 11 million. It is still being tested.
 
-New firmware for the STE536 which copes with it is being tested.
+What is connected to the RDY line makes a difference as well ([photo](RDYTEST/PROBE.JPG), all three done in one go). With nothing on it 80% of the reads were bad, with a scope probe on it 25%, and with the same probe switched to 1X, which loads the line more, there was not a single bad one in 3.2 million reads. So RDY is where it goes wrong.
+
+**Don't fit a capacitor to RDY because of that.** I tried 116pF, and the next thing the STE wrote to the floppy wrecked its directory. RDY is also used to hand over every word of a DMA transfer.
 
 - It needs a 68030 accelerator with fast RAM. On a plain 68000 it stops with a message.
 - You don't need a scope to run it. PASS means your accelerator copes with it, FAIL means it doesn't.
+- Please don't use RDYTEST 1.1 any more. It used whatever was left in the buffer, so it could say PASS on a machine with the fault.
 - It says nothing about the classic hard drive fault, use STEDMA for that one.
 - The floppy tests above found nothing on the same machine, but I didn't note if the cache was on for those, so they don't say anything about this fault.
 - Not known yet: whether other DMA chips, an ST or other accelerators do it, and whether it can upset a hard drive.
 
 Instructions are in its [README.TXT](RDYTEST/README.TXT), and the source is in the same folder.
 
-FDCSCOPE is in there as well. It does the same reads in a steady loop, so you can look at them on a scope. **Unplug anything on the printer port before you run that one**, as it uses the strobe line to trigger the scope.
+FDCSCOPE is in there as well. It does the same reads in a steady loop, so you can look at them on a scope. **Unplug anything on the printer port before you run that one**, as it uses the strobe line to trigger the scope. Version 1.4 has only been run in an emulator so far, 1.3 was used on my STE.
 
 ## PARTCLR, for a wrecked partition
 
@@ -175,6 +178,7 @@ sh build.sh
 
 ## Changes
 
+- **RDYTEST 1.2** and **FDCSCOPE 1.4** (28 December 2026): both fill the DMA chip's buffer themselves now, because the fault depends on what is in it. RDYTEST 1.1 could say PASS on a machine with the fault.
 - **RDYTEST 1.1** with its source, and **FDCSCOPE 1.3** (28 December 2026) added to this repository. STEDMA itself has not changed.
 - **Licence** (27 December 2026): from now on my own licence, below, in place of the GNU GPL. Copies taken before this change stay under the GPL they came with.
 - **1.5** (28 December 2026): a quick test and a long test in place of the full test and the loop. The long test now makes folders as well, runs until you press a key, shows the time and logs when each failure happened and how many bytes were lost. The folder test makes TOS read everything back off the disk, checks the FAT and the root folder, and tells a bad read from a bad write.
@@ -198,5 +202,6 @@ PARTCLR and RDYTEST have the same licence, each with its own LICENSE.TXT.
 ## Thanks
 
 - [Christian Zietz](https://www.chzsoft.de/site/hardware/new-atari-ste-bad-dma-investigation/), who found the difference between word (16-bit) and long word (32-bit) writes to the DMA chip: the long ones set the fault off, and word ones avoid it.
+- ijor, who suggested looking at the RDY line, and pointed out that the upper byte of those reads comes from the DMA chip's buffers.
 - [Atarinside](https://github.com/Atarinside/BADDMA), for the idea of checking the DMA address counter.
 - Everyone who tried the fixes on their own machines and reported back.
