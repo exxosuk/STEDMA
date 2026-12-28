@@ -153,7 +153,9 @@ So it comes and goes, depending on what was read from the disk last. [RDYTEST](R
 
 That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. On the left is its normal firmware. With $00 in the buffer 79% of the reads were bad, with $FF not a single one. On the right is new firmware which copes with it, and that had no bad reads in over 11 million. Since then it has also done 34 minutes of STEDMA's long test on an ACSI drive, with the DMA chip and the GSTMCU heated up, and there wasn't a single error.
 
-What is connected to the RDY line makes a difference as well ([photo](RDYTEST/PROBE.JPG), all three done in one go). With nothing on it 80% of the reads were bad, with a scope probe on it 25%, and with the same probe switched to 1X, which loads the line more, there was not a single bad one in 3.2 million reads. So RDY is where it goes wrong.
+What is connected to the RDY line makes a difference as well ([photo](RDYTEST/PROBE.JPG), all three done in one go). With nothing on it 80% of the reads were bad, with a scope probe on it 25%, and with the same probe switched to 1X, which loads the line more, there was not a single bad one in 3.2 million reads.
+
+To be sure about it, I went back to the old firmware which has the fault, and stopped RDY from jumping up. Nothing else was changed, and RDYTEST went from FAIL to PASS, with not a single bad read in over 52 million. So RDY is what causes it.
 
 **Don't fit a capacitor to RDY because of that.** I tried 116pF, and the next thing the STE wrote to the floppy wrecked its directory. RDY is also used to hand over every word of a DMA transfer.
 
