@@ -4,6 +4,8 @@ Tests an Atari STE for the classic "bad DMA" fault, the one which wrecks a hard 
 
 There are two more programs in here: [RDYTEST](#rdytest-for-bad-floppy-chip-reads), for a different fault which I have only seen with a 68030 accelerator so far, and [PARTCLR](#partclr-for-a-wrecked-partition), which clears a wrecked partition.
 
+**The later C398739-001A, often called the "good" DMA chip, does not solve the fault RDYTEST looks for.** I have tried one in my own STE and it has it as well.
+
 By exxos - [exxosforum.co.uk](https://www.exxosforum.co.uk)
 
 ![The long test running in an emulator set up to have the fault](STEDMA.PNG)
@@ -115,7 +117,7 @@ So it keeps quiet on a machine which is fine. L runs the C test in turn with the
 
 ### Not proven yet
 
-The new folder check and the C test still have to be tried on the same STE with the original CPU, to see if they catch the real fault there. The merged version of the floppy tests has now had 18 passes on the STE536 with its new firmware, writing, reading and formatting with the cache on, and there were no errors.
+The new folder check and the C test still have to be tried on the same STE with the original CPU, to see if they catch the real fault there. The merged version of the floppy tests has now had 18 passes of writing, reading and formatting on the STE536 with its new firmware, with no errors. I didn't note if the cache was on for those, so they say nothing about the RDY fault further down.
 
 ## The C test
 
@@ -141,7 +143,9 @@ The chip bus test writes the 1772's registers and reads them back thousands of t
 
 ## RDYTEST, for bad floppy chip reads
 
-This is a different fault from the classic one, but it comes from the same DMA chip. Changing it for the "good" one, the C398739-001A, doesn't cure it. Loading from floppy throws up drive errors, even though the disk is fine. So far I have only seen it with a 68030 accelerator which has its cache turned on.
+This is a different fault from the classic one, but it comes from the same DMA chip. Loading from floppy throws up drive errors, even though the disk is fine. So far I have only seen it with a 68030 accelerator which has its cache turned on.
+
+**Fitting the "good" DMA chip, the C398739-001A, does not cure it.** The RDY line jumps up with that one as well, and the reads go wrong (results below). What cured it here was new firmware in the accelerator.
 
 **RDYTEST now runs on a stock STE or ST as well, so we can find out if it happens there too.** If you have one, please run it for ten seconds and let me know on [exxosforum.co.uk](https://www.exxosforum.co.uk) what it says, along with the number on your DMA chip. A PASS is just as useful as a FAIL.
 
@@ -151,7 +155,7 @@ So it comes and goes, depending on what was read from the disk last. [RDYTEST](R
 
 ![RDYTEST on my own STE with the STE536](RDYTEST/RDYTEST.JPG)
 
-That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. On the left is its normal firmware. With $00 in the buffer 79% of the reads were bad, with $FF not a single one. On the right is new firmware which copes with it, and that had no bad reads in over 11 million. Since then it has also done 34 minutes of STEDMA's long test on an ACSI drive, with the DMA chip and the GSTMCU heated up, and there wasn't a single error.
+That is my own STE with the C025913-38 DMA chip and my STE536 accelerator, on 28 December 2026. On the left is its normal firmware. With $00 in the buffer 79% of the reads were bad, with $FF not a single one. On the right is new firmware which copes with it, and that had no bad reads in over 11 million. Since then it has also done 34 minutes of STEDMA's long test on an ACSI drive, with the DMA chip and the GSTMCU heated up, and there wasn't a single error. Copying 60 files from the hard drive to a floppy with both caches on went without a fault too, with every byte compared afterwards.
 
 What is connected to the RDY line makes a difference as well ([photo](RDYTEST/PROBE.JPG), all three done in one go). With nothing on it 80% of the reads were bad, with a scope probe on it 25%, and with the same probe switched to 1X, which loads the line more, there was not a single bad one in 3.2 million reads.
 

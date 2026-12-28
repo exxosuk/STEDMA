@@ -1,4 +1,4 @@
-STE DMA chip tests 1.3 (28 December 2026)
+STE DMA chip tests 1.4 (28 December 2026)
 by exxos - www.exxosforum.co.uk
 
 NEW: RDYTEST 1.4 also gives the right numbers with the C398739-001A DMA
@@ -14,8 +14,9 @@ What this is about
   holds 00, the chip pulls all 8 down at once and its RDY line jumps
   up with it. The STE can take that as "ready" and give DTACK to the
   CPU about 315ns too early, before the byte is there.
-  The later C398739-001A does it as well, and it also goes wrong when
-  the 8 lines all go up at once.
+  The later C398739-001A, often called the "good" DMA chip, does NOT
+  solve this. It does it as well, and it also goes wrong when the 8
+  lines all go up at once.
 
 What they need
   RDYTEST: any ST or STE with its 68000, or with a 68030 board that
